@@ -41,6 +41,26 @@ EVALUATION_CAPS = {
     "max_wall_seconds": 8 * 60 * 60,
 }
 
+#: The runner and the budget it actually applies. The first pass used 200,000 while
+#: this manifest still said 120,000; that made a runtime override invisible to the
+#: freeze. Both numbers are now recorded, and the runner file itself is hashed.
+EVALUATION_PROTOCOL: dict[str, Any] = {
+    "runner": "scripts/agent_eval.py",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "max_output_tokens": 12288,
+    "per_run_max_tokens": 200_000,
+    "seed": 20261124,
+    "repeats": 2,
+    "order": "one seeded round per task; every task once before any second run",
+    "tool_caps": {
+        "read_file": 4,
+        "list_files": 2,
+        "apply_patch": 4,
+        "run_verify": 4,
+        "run_tests": 2,
+    },
+}
+
 
 def _file_sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -86,6 +106,10 @@ def manifest() -> dict[str, Any]:
         "budgets": {
             "run_defaults": Budget().to_json(),
             "evaluation_caps": EVALUATION_CAPS,
+        },
+        "evaluation": {
+            **EVALUATION_PROTOCOL,
+            "runner_sha256": _file_sha256(REPO_ROOT / EVALUATION_PROTOCOL["runner"]),
         },
         "guardrails": {
             "module": "src/agent/guardrails.py",

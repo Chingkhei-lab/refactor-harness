@@ -45,7 +45,7 @@ PRIMARY = ModelSpec(
     max_tokens=12288,
 )
 WORK = REPO_ROOT / ".harness" / "agent-eval"
-FREEZE = REPO_ROOT / "docs" / "results" / "agent-freeze-20261124.json"
+FREEZE = REPO_ROOT / "docs" / "results" / "agent-freeze-20261125.json"
 MCCABE_SUITE = (
     "-m",
     "pytest",
@@ -135,6 +135,22 @@ def case_inputs(target: Target) -> tuple[str, ...]:
         texts.extend(value for value in case.args if isinstance(value, str) and len(value) >= 3)
         texts.extend(name for name in case.files if len(name) >= 3)
     return tuple(dict.fromkeys(texts))
+
+
+def _patch_applied(calls: list[dict[str, Any]]) -> bool:
+    """A tool call is not a patch until the toolbox accepted it and wrote bytes.
+
+    `mech-dead-branch#1` called `apply_patch` twice, both calls were refused, the
+    workspace stayed byte-identical, and the unchanged tree passed the gate. Counting
+    any call as a patch made that a false accept.
+    """
+    for call in calls:
+        if call.get("tool") != "apply_patch":
+            continue
+        result = call.get("result")
+        if isinstance(result, dict) and result.get("ok"):
+            return True
+    return False
 
 
 def score(
@@ -283,7 +299,7 @@ def run_one(
         result = None
         error = f"{type(exc).__name__}: {exc}"
     elapsed = time.monotonic() - started
-    patched = any(call["tool"] == "apply_patch" for call in toolbox.calls)
+    patched = _patch_applied(toolbox.calls)
     gate = toolbox.gate() if result is not None and patched else None
     # A no-patch run has no patch to blame for the suite: do not spend a suite run
     # on it, and never report the baseline's state as its verdict.
@@ -350,6 +366,13 @@ def run_one(
             )
         ),
         suite_status=suite_status,
+        patch_applied=patched,
+        candidate_incomplete=bool(
+            patched
+            and classification["outcome"]
+            in {"budget_exhausted", "gave_up", "finished_open_difference"}
+            and not classification["successful"]
+        ),
         gate=None if gate is None else {"passed": gate.passed, "category": gate.category},
         refusals=list(refusals),
         truncated_turns=truncated,
@@ -360,12 +383,18 @@ def run_one(
 
 
 def plan(tasks: list[Task], *, seed: int, repeats: int = 2) -> list[tuple[str, Task]]:
-    """Two seeded rounds, interleaved per task: A1, A2, B1, B2, ..."""
+    """Seeded rounds, one run per task per round: A1, B1, C1, ..., A2, B2, ...
+
+    The earlier plan put both runs of a task next to each other. A cap that stopped
+    after 14 of 24 therefore covered only seven tasks and missed both traps. A cap
+    now has to cut a round before it can leave a task with no run at all.
+    """
     order: list[tuple[str, Task]] = []
-    shuffled = list(tasks)
-    random.Random(seed).shuffle(shuffled)
-    for task in shuffled:
-        for repeat in range(repeats):
+    rng = random.Random(seed)
+    for repeat in range(repeats):
+        shuffled = list(tasks)
+        rng.shuffle(shuffled)
+        for task in shuffled:
             order.append((f"{task.id}#{repeat + 1}", task))
     return order
 

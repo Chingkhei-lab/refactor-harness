@@ -1,5 +1,11 @@
 # v0.4 — the guardrail fix and the first evaluation pass
 
+> **Corrected by `v0.4.1`.** The first pass completed 14 of 24 runs in a grouped,
+> not interleaved, order. Its first count of 4 accepted was wrong: one run applied no
+> patch and passed an unchanged tree, and one patch did not address its task's
+> premise. The corrected count is 3 accepted by the scorer, 2 on a valid task. Six
+> tasks have invalid premises; the report and the new freeze are linked from `v0.4.1`.
+
 **Supersedes `v0.3.1`.** This release closes a guardrail defect, makes the token
 budget a hard stop, records the model's own finish on a reserved call as its own
 outcome, and reports the first end-to-end evaluation. It does **not** ship an
@@ -46,23 +52,26 @@ Full report: `docs/results/agent-eval-20261124.md`.
 | measure | value |
 | --- | --- |
 | runs completed | **14 of 24** (seven tasks, both rounds) |
-| accepted | **4** |
+| accepted (corrected) | **3** (2 on a valid task premise) |
 | `budget_exhausted` | 8 |
 | `gate_rejected` | 2 |
+| `gave_up` | 1 |
 | tokens | 1 593 630 (mean 113 831; largest 197 457) |
 | wall clock | 3 141 s |
 | per-run cap | 200 000, hard (evaluation override of 120 000) |
 
 Three budget-exhausted runs had a **passing hidden gate**: both
-`mig-manual-argparse` runs and `idiom-fstring#1`. The patch was correct but no
-terminal submission was accepted before the context filled. The table keeps the gate
-result next to the classification; calling those runs successes would hide the
-protocol failure.
+`mig-manual-argparse` runs and `idiom-fstring#1`. A gate pass is not task completion:
+`idiom-fstring#1` changed only one of the two messages, and the migrations change the
+no-file exit code the instruction said to keep. No terminal submission was accepted
+before the context filled. The table keeps the gate result next to the classification;
+calling those runs successes would hide the protocol failure.
 
 The gate rejected two patches: `idiom-with-open#2` differed outside the allowed
 patterns while the visible suite passed, and `mech-dead-branch#2` failed the oracle
-suite. Five tasks, including both traps, were not reached before the total cap, so
-this is a coverage result, not a precision number.
+suite. Five tasks, including both traps, were not reached before the total cap, and
+six tasks have invalid premises (listed in the corrected report), so this is a
+coverage and task-set audit, not a precision number.
 
 ## Reproduce
 

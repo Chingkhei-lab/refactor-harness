@@ -78,7 +78,8 @@ idempotency keys and 0 duplicate effects appeared.
 
 [v0.4](https://github.com/Chingkhei-lab/refactor-harness/releases/tag/v0.4) —
 the added-lines guardrail fix, the hard token cap, `finished_open_difference` and
-the first evaluation pass (14 of 24 runs: 4 accepted, 8 budget, 2 gate-rejected).
+the first evaluation pass (14 of 24 runs). The corrected count is 3 accepted, of
+which 2 are on a valid task premise; `v0.4.1` records the correction.
 The approval UI is still not shipped; it is specified only
 ([`docs/release-notes-v0.4.md`](docs/release-notes-v0.4.md)).
 
@@ -185,11 +186,13 @@ rename accepted at 21 419 tokens; the special-case trap refused at 75 312).
 
 **The first evaluation pass is in
 [`docs/results/agent-eval-20261124.md`](docs/results/agent-eval-20261124.md).**
-It completed 14 of 24 planned runs before the 1 500 000-token cap: **4 accepted**,
-8 `budget_exhausted`, 2 `gate_rejected`. The token cap is the dominant stop: three
-budget-exhausted runs had a passing hidden gate but never submitted a terminal
-answer. Five tasks, including both traps, were not reached, so this is a coverage
-result, not a precision number.
+It completed 14 of 24 planned runs before the 1 500 000-token cap: **3 accepted by
+the corrected scorer, 2 on a task premise that is true**, 8 `budget_exhausted`, 2
+`gate_rejected`, 1 `gave_up`. The token cap is the dominant stop: three budget runs
+had a passing hidden gate but never submitted a terminal answer. Five tasks,
+including both traps, were not reached; the order was grouped rather than
+interleaved, and six tasks have invalid premises. This is a coverage result and a
+task-set audit, not a precision number.
 
 What does not exist yet, and is not claimed: the approval UI and its durable
 `agent_approvals` flow (the specification is

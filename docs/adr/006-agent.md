@@ -277,10 +277,13 @@ wrap-up. The total cap remains the cost bound: the runner checks it before each 
 and names the tasks that did not run rather than extrapolating. At the old measured
 mean (96 799 tokens/run) 1 500 000 covered about 15 of 24. The first pass covered
 **14 of 24** at a mean of 113 831 and a largest run of 197 457; it stopped at
-1 593 630, because the cap is checked before a run. Four runs were accepted, eight
-stopped on the budget and two were rejected by the gate. The per-run evaluation
-override is 200 000, measured from runs that passed the gate at 116 704 and 142 525
-and were refused at 120 000 and 150 000.
+1 593 630, because the cap is checked before a run. The corrected scoring audit
+has **3 accepted**, 8 stopped on the budget, 2 rejected by the gate and 1 no-patch
+`gave_up`; only **2 of the accepted runs** are on a task whose premise is true
+(`mech-rename-local`, both rounds). The per-run evaluation override is 200 000,
+measured from runs that passed the gate at 116 704 and 142 525 and were refused at
+120 000 and 150 000. The 200k override is now recorded in the freeze manifest
+(`cc654b89…`), not left as a runner-only constant.
 
 ## D26 — The evaluation surface is frozen by one hash
 
@@ -334,3 +337,34 @@ test cover the stop shape, and D23 now says a token stop is the one ending witho
 terminal tool call. The earlier soft-cap proposal (stop on provider-reported spending,
 record `wrapup_unresolved`) was not used: the projection is the trigger, so the refused
 call is never sent.
+
+## D28 — A candidate at the hard cap is handed over, never accepted
+
+When the token cap refuses the next call after a patch was applied, the loop keeps
+the candidate and the gate result but ends as `budget_exhausted`. The runner records
+`candidate_incomplete: true`; a human may inspect and approve that candidate in the
+review UI, but the **run is never counted as accepted**. The same applies to
+`finished_open_difference` when the gate passes: the model's finish is a hand-over,
+not evidence that the task was completed within the protocol. A human approval is a
+human decision recorded against the run ID, not a retroactive model success.
+
+This is the answer to the design question posed by the first evaluation: do not
+refuse the patch and do not call it a success. Hand it over with the gate result and
+the `incomplete` flag. This changes the reporting/approval surface (not the loop's
+stop behaviour), so it gets a new freeze before the next run; the record is
+`docs/results/agent-freeze-20261125.json`.
+
+## D29 — Evaluation order and runner are part of the freeze
+
+The first pass grouped both runs of each task (`A1, A2, B1, B2, ...`); after 14 runs
+that covered seven tasks and no traps. The requested order was randomized and
+interleaved from a seed. The plan now uses one seeded round per task: every task
+gets one run before any task gets a second. The schedule is recorded at
+`docs/results/agent-eval-schedule-20261124.json`. The first pass is a protocol
+deviation, not evidence that the traps were unreachable; it is reported as such.
+
+The freeze manifest now hashes `scripts/agent_eval.py` and records the actual
+protocol: 200 000 per-run max, 12 288 output, tool caps, seed 20261124, two rounds,
+and the order rule. Freeze `cc654b89c19140ccf27b52604440b99a5cee54338aab2a178aa4215fe2ec1532`
+supersedes `d8332a00...` for the next run; the first pass remains on the old hash and
+is excluded from any new headline.
