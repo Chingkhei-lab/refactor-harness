@@ -151,6 +151,8 @@ migration and two traps; the task set needs repair before that is a coverage run
 
 ## Three gate-passing candidates at the budget end
 
+**"Correct patch at budget end, not submitted": not established.** What is
+established is three gate-passing candidates, not three correct patches.
 `mig-manual-argparse#1`, `mig-manual-argparse#2`, and `idiom-fstring#1` had an applied
 patch, a passing gate and a passing suite when the token cap or a tool cap ended the
 run. They are not accepted and are not counted above. `idiom-fstring#1` is visibly
