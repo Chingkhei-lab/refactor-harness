@@ -1,6 +1,6 @@
 # v0.4 — the guardrail fix and the first evaluation pass
 
-> **Corrected by `v0.4.1`.** The first pass completed 14 of 24 runs in a grouped,
+> **Corrected in the `v0.4.1` notes.** The first pass completed 14 of 24 runs in a grouped,
 > not interleaved, order. Its first count of 4 accepted was wrong: one run applied no
 > patch and passed an unchanged tree, and one patch did not address its task's
 > premise. The corrected count is 3 accepted by the scorer, 2 on a valid task. Six

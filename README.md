@@ -79,7 +79,8 @@ idempotency keys and 0 duplicate effects appeared.
 [v0.4](https://github.com/Chingkhei-lab/refactor-harness/releases/tag/v0.4) —
 the added-lines guardrail fix, the hard token cap, `finished_open_difference` and
 the first evaluation pass (14 of 24 runs). The corrected count is 3 accepted, of
-which 2 are on a valid task premise; `v0.4.1` records the correction.
+which 2 are on a valid task premise; the correction is in
+[`docs/release-notes-v0.4.1.md`](docs/release-notes-v0.4.1.md).
 The approval UI is still not shipped; it is specified only
 ([`docs/release-notes-v0.4.md`](docs/release-notes-v0.4.md)).
 
