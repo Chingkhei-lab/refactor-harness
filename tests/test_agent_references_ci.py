@@ -11,6 +11,7 @@ the real toolbox, guardrails, gate and target suite.
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -18,6 +19,8 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+FIXTURES = ROOT / "harness" / "targets"
+ORACLE = ROOT / ".harness" / "oracle"
 
 
 @pytest.mark.skipif(
@@ -25,6 +28,16 @@ ROOT = Path(__file__).resolve().parents[1]
     reason="the reference suites are slow; run this in CI or invoke the script directly",
 )
 def test_every_task_reference_is_verified_without_a_model() -> None:
+    # .harness is ignored, but the pinned trees are committed under harness/targets
+    # so a clean checkout can run the same check. The evaluator uses the .harness
+    # paths; only the CI test needs to seed them.
+    for name in ("mccabe", "pycodestyle"):
+        destination = ORACLE / name
+        if destination.exists():
+            continue
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(FIXTURES / name, destination)
+
     completed = subprocess.run(
         [sys.executable, str(ROOT / "scripts" / "agent_references.py"), "--check"],
         cwd=ROOT,
