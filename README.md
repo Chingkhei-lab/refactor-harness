@@ -1,13 +1,31 @@
 # refactor-harness
 
-A Postgres-backed background job engine: durable `jobs` table, `SKIP LOCKED`
-claiming, fencing via `(locked_by, attempts)`, long-lived heartbeats, a reaper
-for expired leases, and at-least-once delivery with bounded retries.
+A Postgres-backed job engine and a behaviour harness for refactoring changes. The
+engine provides a durable `jobs` table, `SKIP LOCKED` claiming, fencing via
+`(locked_by, attempts)`, long-lived heartbeats, a reaper for expired leases, and
+at-least-once delivery with bounded retries. The harness runs old/new trees under
+deterministic controls and compares observations; v0.6 adds a local, loopback-only
+approval screen for agent candidates.
 
 - Design: [`docs/design.md`](docs/design.md) · ADRs: [`docs/adr/`](docs/adr/)
-- Release: [v0.5 notes](docs/release-notes-v0.5.md)
+- Release: [v0.6 notes](docs/release-notes-v0.6.md)
+- Quickstart: [`docker compose up`](docs/quickstart.md)
 - Queue SQL (the review artifacts): [`src/engine/sql/`](src/engine/sql/)
-- CI: ruff + mypy + pytest (Python 3.12, Postgres 16 service container; latest `391e4d6`: 557 passed / 39 skipped)
+- CI: ruff + mypy + pytest (Python 3.12, Postgres 16 service container; 618 tests collected)
+- Architecture: [`docs/architecture.md`](docs/architecture.md) · [5-minute screencast](docs/screencast-20261130.mp4)
+
+## Quickstart
+
+```sh
+git clone https://github.com/Chingkhei-lab/refactor-harness.git
+cd refactor-harness
+docker compose up
+```
+
+Open <http://localhost:8080/> for the recorded 20-run demo. This starts PostgreSQL
+and a read-only static HTTP server. It does **not** start the agent, make a model
+call, apply a patch, or expose a code-running endpoint. Tests and the local
+loopback-only review screen are in [`docs/quickstart.md`](docs/quickstart.md).
 
 ## Results
 
@@ -322,6 +340,12 @@ DATABASE_URL=postgresql://app:app@localhost:5433/app python scripts/review_serve
 
 Then open `http://127.0.0.1:8765/`. The page has no public endpoint and no
 code-execution endpoint; the process must be restarted after a database migration.
+With no waiting candidate the list is empty. To inspect the screen without a model
+run, seed one synthetic, clearly-labelled row:
+
+```sh
+DATABASE_URL=postgresql://app:app@localhost:5433/app python scripts/seed_review_demo.py
+```
 
 ## Architecture
 
@@ -344,6 +368,32 @@ pipeline where every stage can refuse to produce a number.
                                                   └─► report: counts, unsupported,
                                                       coverage, A/A noise, hashes
 ```
+
+```mermaid
+flowchart TB
+  subgraph evaluation[Evaluation path — offline, token-capped]
+    T[Frozen task trees] --> A[agent loop]
+    M[Model API] <--> A
+    A --> W[WorkspaceToolbox]
+    W --> G[Guardrails on added lines]
+    W --> H[Hidden behaviour gate]
+    W --> S[Target suite]
+    A --> DB[(agent_runs · llm_calls)]
+    G --> C[Candidate record]
+    H --> C
+    S --> C
+  end
+  subgraph review[Approval path — local, loopback only]
+    C -. explicit Handover.publish .-> P[ReviewService.publish]
+    P --> V[(artifact · approval tables)]
+    U[HTMX review page] --> V
+    V --> L[(agent_patch_log CAS)]
+  end
+```
+
+The dotted edge is deliberate: the evaluation runner does not call the approval
+service automatically. A candidate becomes a waiting review only through an explicit
+hand-over, and no run is counted as accepted through that path.
 
 | stage | module | the rule it enforces |
 | --- | --- | --- |

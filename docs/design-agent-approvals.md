@@ -33,7 +33,9 @@ can be the single-decision key without duplicating the potentially large patch.
 1. A run ends in a **waiting** step with no job. The reconciler must leave that step
    alone; it only reconciles runs that hold a job. A test pins this.
 2. A waiting run **expires after 7 days** without a decision; expiry is a separate
-   terminal state and is recorded, not deleted.
+   terminal state and is recorded, not deleted. The review app calls
+   `ReviewService.reconcile` on each dynamic request, so opening or deciding on a
+   stale candidate applies the transition without a background daemon.
 3. The review form carries the three hashes it displayed. On submit, the server
    compares them with the current values and rejects the decision as **stale** if any
    differs. No partial apply.

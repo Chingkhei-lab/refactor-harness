@@ -1,4 +1,19 @@
 services:
+  # Read-only recorded-run demo. This is a static HTTP server, not the agent
+  # runtime: it has no database credentials and no code-execution endpoint.
+  recorded-demo:
+    image: python:3.12-slim
+    command: python -m http.server 8080 --bind 0.0.0.0 --directory /demo
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./demo:/demo:ro
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
   postgres:
     image: postgres:16
     container_name: refactor-harness-postgres

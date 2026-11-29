@@ -53,7 +53,7 @@ equivalent mutant**: they are input shapes the case set never produced (E301/E30
 E721, E12x, BOM, a second diff hunk) or output modes it never examines
 (`--benchmark`, which is declared unstable and unordered). Six of the twelve are
 now closed by the tuning round; the table is in
-[`docs/results/harness-20261122.md`](harness-20261122.md) §4.
+[`docs/results/harness-20261122.md`](results/harness-20261122.md) §4.
 
 ## The CI copy phase was a fixed 10 s
 

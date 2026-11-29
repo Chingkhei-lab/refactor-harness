@@ -35,6 +35,7 @@ def call(
     *,
     form: dict[str, str] | None = None,
     remote: str = "127.0.0.1",
+    headers: dict[str, str] | None = None,
 ) -> tuple[str, dict[str, str], str]:
     body = urlencode(form).encode("utf-8") if form is not None else b""
     environ: dict[str, Any] = {
@@ -49,6 +50,8 @@ def call(
         "SERVER_PROTOCOL": "HTTP/1.1",
         "HTTP_HOST": "localhost",
     }
+    for key, value in (headers or {}).items():
+        environ["HTTP_" + key.upper().replace("-", "_")] = value
     captured: dict[str, Any] = {}
 
     def start_response(status: str, headers: list[tuple[str, str]]) -> Any:
@@ -332,6 +335,18 @@ def test_reconciler_ignores_waiting_until_seven_day_expiry(clean_db: Any) -> Non
     assert "expired" in call(app, "GET", f"/run/{run_id}")[2]
 
 
+def test_review_page_expires_a_stale_waiting_candidate(clean_db: Any) -> None:
+    service = ReviewService(clean_db.database_url)
+    old = datetime.now(UTC) - timedelta(days=8)
+    run_id, _ = seed(service, created_at=old)
+    app = ReviewApp(service)
+    body = call(app, "GET", "/")[2]
+    assert "expired" in body
+    artifact = service.get(run_id)
+    assert artifact is not None and artifact.state == "expired"
+    assert count(clean_db.database_url, "agent_approvals") == 0
+
+
 def test_retry_creates_a_new_run_and_does_not_replay_old(clean_db: Any) -> None:
     service = ReviewService(clean_db.database_url)
     old_id, artifact = seed(service)
@@ -390,6 +405,7 @@ def test_strict_csp_loopback_only_and_local_assets(clean_db: Any) -> None:
     assert "unsafe-inline" not in csp
     assert "unsafe-eval" not in csp
     assert "https://" not in body
+    assert "includeIndicatorStyles&quot;:false" in body
     assert "/static/htmx.min.js" in body
     status, headers, script = call(app, "GET", "/static/htmx.min.js")
     assert status == "200 OK"
@@ -402,6 +418,25 @@ def test_strict_csp_loopback_only_and_local_assets(clean_db: Any) -> None:
     status, _, body = call(app, "GET", "/", remote="10.0.0.1")
     assert status == "403 Forbidden"
     assert "loopback clients only" in body
+
+
+def test_direct_detail_link_is_a_full_page_but_htmx_gets_a_fragment(clean_db: Any) -> None:
+    service = ReviewService(clean_db.database_url)
+    run_id, _ = seed(service)
+    app = ReviewApp(service)
+    status, headers, body = call(app, "GET", f"/run/{run_id}")
+    assert status == "200 OK"
+    assert "<!doctype html>" in body
+    assert "<title>Agent review</title>" in body
+    assert "Content-Security-Policy" in headers
+    assert f"run {run_id}" in body
+    status, _, fragment = call(
+        app, "GET", f"/run/{run_id}", headers={"HX-Request": "true"}
+    )
+    assert status == "200 OK"
+    assert "<!doctype html>" not in fragment
+    assert "<title>" not in fragment
+    assert f"run {run_id}" in fragment
 
 
 def test_untrusted_instruction_patch_transcript_tool_output_is_escaped(clean_db: Any) -> None:

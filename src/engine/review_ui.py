@@ -43,14 +43,17 @@ CSP = (
 )
 HTMX_CONFIG = json.dumps(
     {
+        # htmx otherwise injects an inline <style> for its indicator; that would
+        # violate the strict CSP, so disable it and keep all styling in review.css.
+        "includeIndicatorStyles": False,
         "responseHandling": [
             {"code": "204", "swap": False},
             {"code": "[23]..", "swap": True},
             {"code": "409", "swap": True},
             {"code": "[45]..", "swap": False, "error": True},
-        ]
-    }
-    , separators=(",", ":"),
+        ],
+    },
+    separators=(",", ":"),
 )
 
 
@@ -123,10 +126,14 @@ class ReviewApp:
             path = str(environ.get("PATH_INFO") or "/")
             if method == "GET" and path.startswith("/static/"):
                 return self._static(path, start_response)
+            # A waiting review has no job for the worker reconciler. The review
+            # surface applies its one legitimate transition before rendering or
+            # deciding, so an eight-day-old candidate cannot still be approved.
+            self.service.reconcile()
             if method == "GET" and path == "/":
                 return self._respond(start_response, "200 OK", self._page(), "text/html")
             if method == "GET" and path.startswith("/run/"):
-                return self._run_fragment(path, start_response)
+                return self._run_fragment(path, environ, start_response)
             if method == "POST" and path.startswith("/run/"):
                 return self._decision(path, environ, start_response)
             return self._respond(start_response, "404 Not Found", "not found", "text/plain")
@@ -179,12 +186,12 @@ class ReviewApp:
             return self._respond(start_response, "404 Not Found", "not found", "text/plain")
         return self._respond(start_response, "200 OK", body, content_type)
 
-    def _page(self, error: str = "") -> str:
+    def _page(self, error: str = "", selected: Artifact | None = None) -> str:
         artifacts = self.service.list()
         rows = "".join(self._row(artifact) for artifact in artifacts)
         if not rows:
             rows = '<tr><td colspan="10">No candidates are waiting.</td></tr>'
-        first = artifacts[0] if artifacts else None
+        first = selected if selected is not None else (artifacts[0] if artifacts else None)
         detail = self._detail(first) if first is not None else self._empty_detail()
         error_html = f'<p class="danger" role="alert">{h(error)}</p>' if error else ""
         return f"""<!doctype html>
@@ -227,7 +234,9 @@ the patch, report and gate hashes shown with it.</p></header>
             f'<td class="num">{age}</td></tr>'
         )
 
-    def _run_fragment(self, path: str, start_response: StartResponse) -> Iterable[bytes]:
+    def _run_fragment(
+        self, path: str, environ: Environ, start_response: StartResponse
+    ) -> Iterable[bytes]:
         try:
             run_id = UUID(path[len("/run/"):].strip("/"))
         except ValueError:
@@ -235,7 +244,13 @@ the patch, report and gate hashes shown with it.</p></header>
         artifact = self.service.get(run_id)
         if artifact is None:
             return self._respond(start_response, "404 Not Found", "not found", "text/plain")
-        return self._respond(start_response, "200 OK", self._detail(artifact), "text/html")
+        # HTMX swaps only the detail fragment; a direct link gets the full page so
+        # it keeps the header, stylesheet and CSP instead of rendering bare HTML.
+        if environ.get("HTTP_HX_REQUEST") == "true":
+            return self._respond(start_response, "200 OK", self._detail(artifact), "text/html")
+        return self._respond(
+            start_response, "200 OK", self._page(selected=artifact), "text/html"
+        )
 
     def _decision(
         self, path: str, environ: Environ, start_response: StartResponse
