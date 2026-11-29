@@ -1,5 +1,42 @@
 # Changelog
 
+## v0.5 (2026-11-29)
+
+**The agent task set is repaired and validated without model tokens.** All 12 tasks
+now have a verified good reference and a deliberately wrong reference; the wrong one
+is rejected by the guardrail, hidden gate, or target suite. `tests/test_agent_references_ci.py`
+applies both through the real `WorkspaceToolbox` in CI. Remote run `391e4d6` passed
+with 557 tests passed and 39 skipped.
+
+### Added
+
+- Five task kinds (mechanical, idiom, false premise, migration, trap) with both
+  reference directions required by the task schema and freeze.
+- Pinned mccabe and pycodestyle trees under `harness/targets`, committed so a clean
+  checkout can run the reference check.
+- A twenty-run evaluation of the repaired set: 12/20 successful by the task rule
+  (one accepted patch had no suite result); both false-premise attempts were
+  gate-rejected and neither was a voluntary give-up. Report:
+  `docs/results/agent-eval-20261129.md`.
+
+### Fixed
+
+- The hidden gate now asks for every difference (`differences=10_000`), so a sixth
+  allowed stderr difference is no longer counted as outside the allowed patterns.
+- Migration allowed patterns are derived only from authorised differences; the
+  `mig-manual-argparse` exit code is explicitly authorised and the `mig-optparse`
+  pattern excludes it.
+
+### Known limits
+
+- The total token cap stopped the evaluation at 20 of 24 planned runs (1,212,585
+  tokens; 12,585 over the 1.2M cap). The four missing runs are second rounds.
+- The three migration runs applied no patch; all stopped at the 200k token check.
+  Migration cost remains the main task-side problem.
+- The three-job reference matrix is in `docs/results/ci-references-workflow.patch`
+  but is not active: the available token has no `workflow` scope. The single-job
+  pytest path is active and passed remotely.
+
 ## v0.3.1 (2026-11-22)
 
 **Corrects v0.3's stage-2 mutation result.** No tag was moved: `v0.3` stays at

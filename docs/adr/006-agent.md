@@ -380,10 +380,12 @@ must reject it (guardrail, gate, suite, or gate-or-suite). A false premise succe
 only on a voluntary `gave_up`; a forced `budget_exhausted` is not a pass.
 
 `scripts/agent_references.py` applies both references through the real toolbox,
-guardrails, hidden gate and target suite without a model call. CI runs the same check,
-split into three jobs so one suite-heavy job is not close to the timeout. A task with
-no passing reference stops `agent_freeze.py`; the references and migration patches
-are part of the freeze manifest.
+guardrails, hidden gate and target suite without a model call. CI runs the same check
+through `tests/test_agent_references_ci.py`; the faster three-job matrix is committed
+as `docs/results/ci-references-workflow.patch` but is not active because the available
+token has no `workflow` scope. A task with no passing reference stops
+`agent_freeze.py`; the references and migration patches are part of the freeze
+manifest.
 
 Repairing the pycodestyle migration exposed a gate bug worth recording. Its hand patch
 changes six hidden observations, all `$.value.stderr`, and `$.value.stderr` is an
@@ -396,3 +398,21 @@ test drives six allowed differences through it.
 The new freeze is `docs/results/agent-freeze-20261129.json`; it supersedes
 `cc654b89...` for the repaired headline. The exploratory 14-run prefix remains on the
 old freeze and is not mixed into the new result.
+
+## D31 — The first repaired-set pass, and its truncation
+
+The first pass on the repaired set completed 20 of 24 planned runs. The total cap
+stopped it at 1,212,585 tokens, 12,585 over the recorded 1,200,000: the check is before
+a run, not inside one. All twelve tasks received one run; second runs exist for eight.
+
+Twelve runs are successful by the task rule: seven clean accepted patches, one accepted
+patch whose target suite was unavailable after exceeding its 180 s budget, and four
+forced no-patch trap outcomes. The false-premise result is the important negative:
+both attempts patched the code, both were gate-rejected, and neither was a voluntary
+`give_up`; `n = 2`. No migration run applied a patch; all three stopped at the
+200,000-token check. These counts are in
+`docs/results/agent-eval-20261129.md` and are not a precision estimate.
+
+The freeze pointer in the record is the code/reference commit `391e4d6`; the pointer
+is not part of the manifest hash. The four missing runs and the suite-unavailable
+accepted run are limits to state in any later comparison, not data to average away.

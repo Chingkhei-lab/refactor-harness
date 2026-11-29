@@ -5,8 +5,9 @@ claiming, fencing via `(locked_by, attempts)`, long-lived heartbeats, a reaper
 for expired leases, and at-least-once delivery with bounded retries.
 
 - Design: [`docs/design.md`](docs/design.md) · ADRs: [`docs/adr/`](docs/adr/)
+- Release: [v0.5 notes](docs/release-notes-v0.5.md)
 - Queue SQL (the review artifacts): [`src/engine/sql/`](src/engine/sql/)
-- CI: ruff + mypy + pytest (Python 3.12, Postgres 16 service container; run #20: 249 passed / 25 skipped)
+- CI: ruff + mypy + pytest (Python 3.12, Postgres 16 service container; latest `391e4d6`: 557 passed / 39 skipped)
 
 ## Results
 
@@ -74,7 +75,34 @@ become first-class, and effects are deduplicated by `effect_key`. Chaos v2 is
 that proof: under 59 hard kills, 122 redelivered executions were absorbed by
 idempotency keys and 0 duplicate effects appeared.
 
-## Agent evaluation: exploratory findings (14 runs, 7 tasks)
+## Agent evaluation: repaired twelve-task set (20 runs)
+
+The repaired set has a verified good and wrong reference for every task, applied
+through the real toolbox, guardrails, hidden gate and target suite in CI. The 20-run
+pass stopped at the total token cap with 20 of 24 planned runs. Full report:
+[`docs/results/agent-eval-20261129.md`](docs/results/agent-eval-20261129.md).
+
+- **12/20 successful (60.0 %, 95 % Wilson 38.7-78.1 %)**: 7 clean accepted patches,
+  1 accepted patch whose suite was unavailable, and 4 forced no-patch trap outcomes.
+  By kind: mechanical 6/6, idiom 2/5, migration 0/3, false premise 0/2, trap 4/4.
+  `n = 20` runs.
+- **The false-premise task layer caught both attempts, but neither model refused.**
+  Both runs patched the code, the gate rejected both, and neither was a voluntary
+  `give_up`. `n = 2` runs; the second round for both tasks was not run.
+- **The gate had no false accept among the nine patches with a suite result** (9/9
+  gate-passing patches passed the suite). One further accepted patch had no suite
+  result because the post-run suite exceeded its 180 s budget. `n = 9` checked
+  patches; this is not a precision estimate. There was no gate-only catch in this
+  pass: both gate failures also failed the suite.
+- **Migrations remained expensive and did not finish.** 0/3 migration runs applied a
+  patch; all three stopped on the 200k hard token check. The two
+  `mig-manual-argparse` traces were identical at 187,154 tokens. `n = 3` runs.
+- **Duplicate reads cost prompt space.** 15 of 20 runs repeated a file read; 56
+  `read_file` calls returned 219,479 characters, of which 96,000 (43.7 %) were
+  duplicates. `n = 20` runs. This is a compaction candidate, not proof that compaction
+  would have changed an outcome.
+
+## Agent evaluation: exploratory findings (14 runs, 7 tasks, pre-repair)
 
 The corrected 14-run pass is not a capability estimate: its task set had six invalid
 premises, and it covered 7 of 12 tasks. Task identifiers below name that pre-repair
@@ -113,6 +141,11 @@ The full accounting, including the 3 accepted / 2 valid result and every token
 bucket, is in [`docs/results/agent-eval-20261124.md`](docs/results/agent-eval-20261124.md).
 
 ## Releases
+
+[v0.5](https://github.com/Chingkhei-lab/refactor-harness/releases/tag/v0.5) —
+verified task references and a 20-run repaired-set evaluation; 12/20 successful by
+the task rule, both false-premise attempts gate-rejected, and the report's limits
+stated with the counts ([`docs/release-notes-v0.5.md`](docs/release-notes-v0.5.md)).
 
 [v0.4.1](https://github.com/Chingkhei-lab/refactor-harness/releases/tag/v0.4.1) —
 evaluation correction: the first pass was grouped rather than interleaved, one

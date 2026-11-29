@@ -65,10 +65,15 @@ The faster arrangement is the three-job matrix in
 `.github/workflows`, so that patch is not on the remote yet. The existing CI `pytest`
 step is therefore the remote runner: `tests/test_agent_references_ci.py` is skipped
 outside CI and, when `CI=true`, invokes the same `--check` over all twelve tasks. It is
-slower than three jobs but it needs no workflow-scope token and no model call. Apply
-the patch with `git apply` when such a token is available. The freeze records the
-reference runner and the migration patch tree, so a reference cannot be edited after
-the freeze without changing the hash.
+slower than three jobs but it needs no workflow-scope token and no model call. The
+pinned mccabe and pycodestyle Python trees are committed under `harness/targets`
+(`.harness` is ignored), and the test seeds `.harness/oracle` from them, so a clean
+checkout can run the check. Remote run `391e4d6` passed: the CI job reported 557
+passed, 39 skipped, 0 failed, and the log shows `tests/test_agent_references_ci.py`
+passing before the summary. Apply the workflow patch with `git apply` when a token
+with `workflow` scope is available; it splits the same check into three faster jobs.
+The freeze records the reference runner and the migration patch tree, so a reference
+cannot be edited after the freeze without changing the hash.
 
 ### A gate bug the pycodestyle reference found
 
