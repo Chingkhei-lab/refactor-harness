@@ -59,12 +59,14 @@ result, and every wrong reference was refused by the layer named in its task fil
 runtime is suite-bound: the mccabe suite is about 6–9 minutes per invocation on this
 machine, which is why the prepared CI job is split into three matrix groups.
 
-The workflow change is kept as `docs/results/ci-references-workflow.patch` because the
-available GitHub token has no `workflow` scope and the server refuses to publish any
-commit that touches `.github/workflows`. Apply it with `git apply` when a token with
-that scope is available; the job then installs the package on Python 3.12 and runs the
-same check for four tasks per group. Until then the check is a local gate and a task
-fitness gate in `agent_freeze.py`, not a green remote job. The freeze records the
+The faster arrangement is the three-job matrix in
+`docs/results/ci-references-workflow.patch`. The available GitHub token has no
+`workflow` scope and the server refuses to publish any commit that touches
+`.github/workflows`, so that patch is not on the remote yet. The existing CI `pytest`
+step is therefore the remote runner: `tests/test_agent_references_ci.py` is skipped
+outside CI and, when `CI=true`, invokes the same `--check` over all twelve tasks. It is
+slower than three jobs but it needs no workflow-scope token and no model call. Apply
+the patch with `git apply` when such a token is available. The freeze records the
 reference runner and the migration patch tree, so a reference cannot be edited after
 the freeze without changing the hash.
 
