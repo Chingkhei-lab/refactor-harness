@@ -154,6 +154,13 @@ bucket, is in [`docs/results/agent-eval-20261124.md`](docs/results/agent-eval-20
 
 ## Releases
 
+[v0.6](https://github.com/Chingkhei-lab/refactor-harness/releases/tag/v0.6) —
+local, durable approval flow and review screen: waiting candidate with no job, one
+decision per run, stale-hash refusal, CAS patch append, retry as a new run, seven-day
+expiry, and one HTMX page with escaped untrusted content, CSRF and strict CSP. The
+evaluation runner is not wired to publish automatically and no v0.5.1 count changes
+([`docs/release-notes-v0.6.md`](docs/release-notes-v0.6.md)).
+
 [v0.5.1](https://github.com/Chingkhei-lab/refactor-harness/releases/tag/v0.5.1) —
 evaluation report correction: **8/20 accepted patches**, not 12/20; four of the twelve
 were forced trap no-patch endings. Adds the task-level 4/12 accepted interval, the full
@@ -295,15 +302,26 @@ including both traps, were not reached; the order was grouped rather than
 interleaved, and six tasks have invalid premises. This is a coverage result and a
 task-set audit, not a precision number.
 
-**The D28 incomplete-candidate hand-over and its approval UI are design only, not
-built.** The evaluation record can carry a `candidate_incomplete` reporting flag, but
-there is no durable hand-over record, no `agent_approvals` table, and no review screen
-in the shipped code; the specification is
-[`docs/design-agent-approvals.md`](docs/design-agent-approvals.md). A candidate at the
-hard cap is therefore not approvable in this repository, and no run is counted as
-accepted through that path. The honest statement is: the loop, its durability, its
-limits and one end-to-end evaluation pass are tested and reported; the approval
-workflow is not part of v0.5.
+**The D28 approval flow is implemented as a local review path, but the evaluation
+runner does not publish candidates automatically and no run is counted as accepted
+through it.** `agent_approval_artifacts`, `agent_approvals` and `agent_patch_log`
+hold the waiting candidate, one decision per run, and the CAS append;
+`Handover.publish` is the explicit runner-side call. The review app is a
+single HTMX page, escaped, CSRF-protected, strict-CSP, localhost-only, with the
+seven-day expiry and stale-hash refusal described in
+[`docs/design-agent-approvals.md`](docs/design-agent-approvals.md). It is not wired
+into `scripts/agent_eval.py`; v0.5.1's 8/20 accepted count is unchanged, and an
+approval is a human decision against a run ID, never a retroactive model success.
+
+To use it, apply the migrations and start the loopback server:
+
+```sh
+python -m alembic -c alembic.ini upgrade head
+DATABASE_URL=postgresql://app:app@localhost:5433/app python scripts/review_server.py
+```
+
+Then open `http://127.0.0.1:8765/`. The page has no public endpoint and no
+code-execution endpoint; the process must be restarted after a database migration.
 
 ## Architecture
 

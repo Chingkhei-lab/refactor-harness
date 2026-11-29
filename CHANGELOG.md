@@ -1,5 +1,44 @@
 # Changelog
 
+## v0.6 (2026-11-30)
+
+**A local, durable approval flow for agent candidates.** This implements
+`docs/design-agent-approvals.md`: a waiting review row with no job, one decision per
+run, stale-hash refusal, CAS patch append, retry as a new run, seven-day expiry, and a
+single HTMX review page. No loop, prompt, tool, guardrail or evaluation-record
+behaviour changed, and the v0.5.1 8/20 headline is unchanged. The evaluation runner
+does not publish candidates automatically; `Handover.publish` is the explicit call.
+
+### Added
+
+- Migration `0010`: `agent_approval_artifacts` (sealed patch/report/gate),
+  `agent_approvals` (one decision per `run_id`) and `agent_patch_log` (CAS append).
+- `ReviewService` in `src/engine/approvals.py`: publish, decision, expiry and retry.
+- `Handover` in `src/agent/handover.py`, the runner-side bridge for a stopped
+  candidate; an incomplete candidate must carry a patch and is flagged, never
+  counted as accepted.
+- One HTMX review page in `src/engine/review_ui.py` with a vendored local HTMX asset:
+  run list, detail, escaped plain-text diff, per-turn tokens/latency, and approve /
+  reject / retry actions.
+- `scripts/review_server.py`, binding `127.0.0.1` only.
+
+### Safety
+
+- Strict CSP (`default-src 'none'`, `script-src 'self'`, no inline script, no CDN),
+  CSRF on every POST, loopback-only server check, and HTML escaping for instructions,
+  diffs, transcripts, tool output and gate text.
+- Stale check recomputes hashes from the current bytes, so a direct edit that leaves
+  an old stored hash still cannot be applied.
+- Concurrent approve/reject resolves to exactly one row; a second decision gets a
+  conflict.
+
+### Tests
+
+- 17 tests in `tests/test_agent_approvals.py`: script/img payloads in every untrusted
+  field, stale patch/report/gate, double submit, concurrent approve/reject, refresh
+  and expiry, retry-new-run, CSRF, strict CSP, loopback refusal, truncation counts,
+  and the D28 hand-over path. Full suite passed.
+
 ## v0.5.1 (2026-11-30)
 
 **Corrects the v0.5 evaluation report; no harness behaviour changed.** v0.5 led with

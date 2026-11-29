@@ -1,7 +1,11 @@
 # Agent approvals and review UI — specification
 
-Status: specified 2026-11-24; not implemented. This file is the source of truth for
-the approval flow, so a later session does not have to reconstruct it.
+Status: implemented 2026-11-30 in `src/engine/approvals.py`,
+`src/engine/review_ui.py`, `src/agent/handover.py`, migration
+`migrations/versions/0010_agent_approvals.py`, and `tests/test_agent_approvals.py`.
+This file remains the source of truth for the approval flow. The evaluation runner
+does not publish candidates automatically yet; `Handover.publish` is the explicit
+runner-side call, and no task is counted as accepted through it.
 
 ## Data
 
@@ -17,6 +21,12 @@ the approval flow, so a later session does not have to reconstruct it.
 | `report_hash` | text | the report the form displayed |
 | `gate_hash` | text | the hidden-gate result the form displayed |
 | `decided_at` | timestamptz | server clock |
+
+Implementation has a sealed-candidate row in `agent_approval_artifacts` (patch text,
+report, gate and their hashes) and an append row in `agent_patch_log` (`run_ref`
+unique, patch hash, applied time). `agent_approvals` stores the decisions and the
+three hashes the reviewer saw. The candidate table is separate so the approval row
+can be the single-decision key without duplicating the potentially large patch.
 
 ## Workflow
 
