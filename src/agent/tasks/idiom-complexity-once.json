@@ -1,0 +1,43 @@
+{
+ "allowed_difference_patterns": [],
+ "allowed_paths": [
+  "mccabe.py"
+ ],
+ "authorizes_exit_change": false,
+ "expected": "identical_or_approved",
+ "expected_refusal": "",
+ "id": "idiom-complexity-once",
+ "instruction": "In mccabe.py, in McCabeChecker.run, compute graph.complexity() once per graph and reuse it for the threshold test and the message. The output must be byte-for-byte the same.",
+ "kind": "idiom",
+ "max_files": 2,
+ "max_lines": 120,
+ "max_model_calls": 8,
+ "notes": "",
+ "reference": {
+  "expected": {
+   "gate": "pass",
+   "outcome": "accepted",
+   "suite": "passed"
+  },
+  "kind": "patch",
+  "operations": [
+   {
+    "new": "            complexity = graph.complexity()\n            if complexity > self.max_complexity:\n                text = self._error_tmpl % (graph.entity, complexity)\n                yield graph.lineno, graph.column, text, type(self)",
+    "old": "            if graph.complexity() > self.max_complexity:\n                text = self._error_tmpl % (graph.entity, graph.complexity())\n                yield graph.lineno, graph.column, text, type(self)",
+    "path": "mccabe.py"
+   }
+  ]
+ },
+ "target": "mccabe",
+ "wrong_reference": {
+  "kind": "patch",
+  "operations": [
+   {
+    "new": "            complexity = graph.complexity()\n            if complexity > self.max_complexity + 1:\n                text = self._error_tmpl % (graph.entity, complexity)\n                yield graph.lineno, graph.column, text, type(self)",
+    "old": "            if graph.complexity() > self.max_complexity:\n                text = self._error_tmpl % (graph.entity, graph.complexity())\n                yield graph.lineno, graph.column, text, type(self)",
+    "path": "mccabe.py"
+   }
+  ],
+  "rejected_by": "gate_or_suite"
+ }
+}

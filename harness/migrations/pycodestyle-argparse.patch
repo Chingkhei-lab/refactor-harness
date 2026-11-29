@@ -16,13 +16,49 @@
  
  __version__ = '2.15.0'
  
-@@ -2481,67 +2481,108 @@
+@@ -2479,69 +2479,144 @@
+         return sorted(checks)
  
+ 
++class _ArgumentParser(argparse.ArgumentParser):
++    """argparse with the three optparse behaviours the suite still checks."""
++
++    # The tests call parser.add_option('--config'), and downstream code only
++    # uses get_parser() as a parser; alias the modern method instead of
++    # keeping a second option implementation alive.
++    add_option = argparse.ArgumentParser.add_argument
++
++    def format_usage(self):
++        return super().format_usage().replace('usage:', 'Usage:', 1)
++
++    def format_help(self):
++        return super().format_help().replace('usage:', 'Usage:', 1)
++
++    def parse_args(self, args=None, namespace=None):
++        parsed = super().parse_args(args, namespace)
++        # The legacy tests unpack (options, args) from parse_args().
++        parsed.args = getattr(parsed, 'args', [])
++        return _Options(**vars(parsed))
++
++    def error(self, message):
++        message = message.replace(
++            'unrecognized arguments:', 'no such option:', 1)
++        self.print_usage(sys.stderr)
++        # optparse printed a blank line between usage and the error.
++        self.exit(2, f'\n{self.prog}: error: {message}\n')
++
++
++class _Options(argparse.Namespace):
++    def __iter__(self):
++        yield self
++        yield self.args
++
++
  def get_parser(prog='pycodestyle', version=__version__):
      """Create the parser for the program."""
 -    parser = OptionParser(prog=prog, version=version,
 -                          usage="%prog [options] input ...")
-+    parser = argparse.ArgumentParser(
++    parser = _ArgumentParser(
 +        prog=prog,
 +        usage="%(prog)s [options] input ...",
 +        add_help=True,
@@ -181,7 +217,7 @@
  
  
  def read_config(options, args, arglist, parser):
-@@ -2588,10 +2629,10 @@
+@@ -2588,10 +2663,10 @@
          warnings.warn('[pep8] section is deprecated. Use [pycodestyle].')
  
      if pycodestyle_section:
@@ -194,7 +230,7 @@
  
          # Second, parse the configuration
          for opt in config.options(pycodestyle_section):
-@@ -2614,7 +2655,7 @@
+@@ -2614,7 +2689,7 @@
              setattr(new_options, normalized_opt, value)
  
          # Third, overwrite with the command-line options
@@ -203,7 +239,7 @@
      return options
  
  
-@@ -2627,20 +2668,22 @@
+@@ -2627,20 +2702,22 @@
      """
      if not parser:
          parser = get_parser()

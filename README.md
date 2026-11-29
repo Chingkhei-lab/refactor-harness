@@ -74,6 +74,44 @@ become first-class, and effects are deduplicated by `effect_key`. Chaos v2 is
 that proof: under 59 hard kills, 122 redelivered executions were absorbed by
 idempotency keys and 0 duplicate effects appeared.
 
+## Agent evaluation: exploratory findings (14 runs, 7 tasks)
+
+The corrected 14-run pass is not a capability estimate: its task set had six invalid
+premises, and it covered 7 of 12 tasks. Task identifiers below name that pre-repair
+set; the repaired twelve-task set is in
+[`docs/results/agent-task-repair-20261129.md`](docs/results/agent-task-repair-20261129.md).
+These are the things it does show, with the `n` attached so they are not read as rates.
+
+- **One real catch by the hidden gate, one example, not a rate.** `idiom-with-open#2`
+  replaced `_read()` (PEP 263/BOM detection and a latin-1 fallback) with plain
+  `open(args[0], 'r')`. The target's 16-test suite passed; the hidden gate rejected
+  the changed behaviour. `n = 1`.
+- **No false accept by the gate in 8 applied patches.** Six were gate-pass/suite-pass,
+  one gate-fail/suite-pass (`with-open#2`), one gate-fail/suite-fail
+  (`mech-dead-branch#2`). Eight data points are not a precision claim, and the task
+  layer still had one false accept (`mech-docstring-typo#1`, an invented docstring
+  that the gate could not distinguish from the asked-for edit).
+- **The model usually did not refuse a false premise.** Six tasks had a false or
+  unscorable premise; 8 runs were spent on four of them. One (`mech-dead-branch#1`)
+  gave up and said the branch did not exist; the others invented a docstring, rewrote
+  working code until the gate rejected it, or exhausted the budget. `n = 8` runs;
+  this is a behaviour worth measuring deliberately, not a model comparison.
+- **A migration can satisfy its allowed-pattern list and still contradict its
+  instruction.** Both `mig-manual-argparse` candidates changed the no-file exit code
+  from 1 to 2 while the instruction said to keep it; the gate passed because
+  `$.value.exit` was in the allowed patterns. `n = 2` candidates. The repaired task
+  authorises the exit change explicitly, and the other migration's patterns now
+  exclude it.
+- **Duplicate reads are measurable.** In the two budget-exhausted runs inspected
+  (`mig-manual-argparse#2`, `idiom-with-open#1`), each made 6 `read_file` calls
+  covering 2 files, 3 calls per file; `n = 2` runs. That is wasted prompt content and
+  a candidate for compaction, but it is not proof that compaction would have saved
+  the run: the reads returned the same truncated content, so the missing tail was
+  still missing.
+
+The full accounting, including the 3 accepted / 2 valid result and every token
+bucket, is in [`docs/results/agent-eval-20261124.md`](docs/results/agent-eval-20261124.md).
+
 ## Releases
 
 [v0.4.1](https://github.com/Chingkhei-lab/refactor-harness/releases/tag/v0.4.1) —

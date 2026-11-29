@@ -1,0 +1,40 @@
+--- a/mccabe.py
++++ b/mccabe.py
+@@ -5,7 +5,7 @@
+ """
+ from __future__ import with_statement
+ 
+-import optparse
++import argparse
+ import sys
+ import tokenize
+ 
+@@ -315,17 +315,17 @@
+ def main(argv=None):
+     if argv is None:
+         argv = sys.argv[1:]
+-    opar = optparse.OptionParser()
+-    opar.add_option("-d", "--dot", dest="dot",
+-                    help="output a graphviz dot file", action="store_true")
+-    opar.add_option("-m", "--min", dest="threshold",
+-                    help="minimum complexity for output", type="int",
+-                    default=1)
+-
+-    options, args = opar.parse_args(argv)
+-
+-    code = _read(args[0])
+-    tree = compile(code, args[0], "exec", ast.PyCF_ONLY_AST)
++    parser = argparse.ArgumentParser(prog="mccabe")
++    parser.add_argument("-d", "--dot", dest="dot",
++                        help="output a graphviz dot file", action="store_true")
++    parser.add_argument("-m", "--min", dest="threshold", type=int,
++                        help="minimum complexity for output", default=1)
++    parser.add_argument("filename")
++
++    options = parser.parse_args(argv)
++
++    code = _read(options.filename)
++    tree = compile(code, options.filename, "exec", ast.PyCF_ONLY_AST)
+     visitor = PathGraphingAstVisitor()
+     visitor.preorder(tree, visitor)
+ 

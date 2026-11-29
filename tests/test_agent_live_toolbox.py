@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -199,6 +200,48 @@ def test_the_hidden_gate_answers_with_a_category_and_no_case_detail() -> None:
     assert "hidden-" not in rendered
     assert "mccabe.py" not in rendered
     assert len(rendered) < 200
+
+
+def test_the_gate_judges_every_difference_not_only_the_five_it_shows(tmp_path: Path) -> None:
+    """A sixth difference is judged by its path, not assumed outside a pattern.
+
+    The model-facing verifier samples five; the gate used to count the rest as
+    outside every allowed pattern, which failed a migration whose six changed
+    cases all wrote to stderr.
+    """
+
+    class Verifier:
+        asked = 0
+
+        def run(self, *, differences: int = 5) -> SimpleNamespace:
+            self.asked = differences
+            shown = tuple(
+                SimpleNamespace(path="$.value.stderr", case_id=f"hidden-{index}")
+                for index in range(6)
+            )
+            return SimpleNamespace(
+                identical=1,
+                different=6,
+                approved=0,
+                unsupported=0,
+                differences=shown,
+            )
+
+    verifier = Verifier()
+    toolbox = WorkspaceToolbox(
+        workspace=tmp_path,
+        allowed_prefixes=(),
+        case_inputs=(),
+        verifier=verifier,  # type: ignore[arg-type]
+        hidden_verifier=verifier,  # type: ignore[arg-type]
+        allowed_patterns=("$.value.stderr",),
+        suite=(),
+    )
+
+    gate = toolbox.gate()
+
+    assert verifier.asked > 5
+    assert gate.passed, gate.render()
 
 
 def test_a_replayed_tool_call_derives_its_effect_instead_of_repeating_it() -> None:

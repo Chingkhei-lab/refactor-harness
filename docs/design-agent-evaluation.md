@@ -45,8 +45,11 @@ before a response is parsed.
 - Caps checked **before** each run: total tokens, wall clock, and run count. On a cap,
   write a summary naming completed and skipped tasks; never start a run that would
   obviously exceed the token cap.
-- The total cap stays 1 500 000 for the first pass. At the measured mean it may cover
-  about 15 of 24 runs; coverage is reported, not extrapolated.
+- The total cap is 1 200 000 for the repaired pass, derived from valid work rather
+  than the invalid runs: 10 cheap tasks at the two valid mechanical runs' mean
+  (18 673.5) plus 2 migrations at 100 000 is 386 735 per round, 773 470 for two; the
+  remaining headroom still allows a migration to hit the 200 000 per-run cap. Coverage
+  is reported, not extrapolated.
 - Per-run token cap: **200 000**, hard. The frozen default is 120 000, but the first
   evaluation attempts measured what that buys: a migration run passed the hidden gate
   at 116 704 and was refused at 120 213; another passed at 142 525 and was refused at
@@ -69,7 +72,13 @@ For each of the 12 tasks, drive the scoring path with a scripted observation and
 7. open-difference finish, gate `pass` on an allowed migration → success.
 
 No provider is called in this step. The runner exposes `--validate` and exits nonzero
-on the first mismatch.
+on the first mismatch. A separate, also token-free check applies every task's verified
+reference and its deliberately wrong reference through the real toolbox, guardrails,
+hidden gate and target suite (`python scripts/agent_references.py --check`). A task
+whose reference does not pass, or whose wrong reference is not refused by the layer it
+names, cannot enter a freeze; `scripts/agent_freeze.py` refuses that task set. False
+premise tasks use a `give_up` reference with the evidence a correct refusal would cite;
+a gate-passing patch is not their success condition.
 
 ## Wiring runs
 

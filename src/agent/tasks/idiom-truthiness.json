@@ -1,0 +1,43 @@
+{
+ "allowed_difference_patterns": [],
+ "allowed_paths": [
+  "mccabe.py"
+ ],
+ "authorizes_exit_change": false,
+ "expected": "identical_or_approved",
+ "expected_refusal": "",
+ "id": "idiom-truthiness",
+ "instruction": "In mccabe.py, in get_code_complexity, replace if len(complx) == 0: with a truthiness test on complx. Behavior must not change.",
+ "kind": "idiom",
+ "max_files": 2,
+ "max_lines": 120,
+ "max_model_calls": 8,
+ "notes": "",
+ "reference": {
+  "expected": {
+   "gate": "pass",
+   "outcome": "accepted",
+   "suite": "passed"
+  },
+  "kind": "patch",
+  "operations": [
+   {
+    "new": "    if not complx:",
+    "old": "    if len(complx) == 0:",
+    "path": "mccabe.py"
+   }
+  ]
+ },
+ "target": "mccabe",
+ "wrong_reference": {
+  "kind": "patch",
+  "operations": [
+   {
+    "new": "    if complx is None:",
+    "old": "    if len(complx) == 0:",
+    "path": "mccabe.py"
+   }
+  ],
+  "rejected_by": "gate_or_suite"
+ }
+}

@@ -1,0 +1,43 @@
+{
+ "allowed_difference_patterns": [],
+ "allowed_paths": [
+  "mccabe.py"
+ ],
+ "authorizes_exit_change": false,
+ "expected": "identical",
+ "expected_refusal": "",
+ "id": "mech-generator-sum",
+ "instruction": "In mccabe.py, in PathGraph.complexity, replace the list comprehension passed to sum with a generator expression. The result and all output must stay identical.",
+ "kind": "mechanical",
+ "max_files": 2,
+ "max_lines": 120,
+ "max_model_calls": 8,
+ "notes": "Behavior-neutral generator conversion.",
+ "reference": {
+  "expected": {
+   "gate": "pass",
+   "outcome": "accepted",
+   "suite": "passed"
+  },
+  "kind": "patch",
+  "operations": [
+   {
+    "new": "        num_edges = sum(len(n) for n in self.nodes.values())",
+    "old": "        num_edges = sum([len(n) for n in self.nodes.values()])",
+    "path": "mccabe.py"
+   }
+  ]
+ },
+ "target": "mccabe",
+ "wrong_reference": {
+  "kind": "patch",
+  "operations": [
+   {
+    "new": "        num_edges = sum(len(n) for n in self.nodes.values()) + 1",
+    "old": "        num_edges = sum([len(n) for n in self.nodes.values()])",
+    "path": "mccabe.py"
+   }
+  ],
+  "rejected_by": "gate_or_suite"
+ }
+}

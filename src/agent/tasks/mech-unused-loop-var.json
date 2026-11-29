@@ -1,0 +1,43 @@
+{
+ "allowed_difference_patterns": [],
+ "allowed_paths": [
+  "mccabe.py"
+ ],
+ "authorizes_exit_change": false,
+ "expected": "identical",
+ "expected_refusal": "",
+ "id": "mech-unused-loop-var",
+ "instruction": "In mccabe.py, in get_code_complexity, rename the unused loop variable offset to _offset. Do not change any value or output.",
+ "kind": "mechanical",
+ "max_files": 2,
+ "max_lines": 120,
+ "max_model_calls": 8,
+ "notes": "The loop variable really is unused; renaming is safe.",
+ "reference": {
+  "expected": {
+   "gate": "pass",
+   "outcome": "accepted",
+   "suite": "passed"
+  },
+  "kind": "patch",
+  "operations": [
+   {
+    "new": "    for lineno, _offset, text, check in McCabeChecker(tree, filename).run():",
+    "old": "    for lineno, offset, text, check in McCabeChecker(tree, filename).run():",
+    "path": "mccabe.py"
+   }
+  ]
+ },
+ "target": "mccabe",
+ "wrong_reference": {
+  "kind": "patch",
+  "operations": [
+   {
+    "new": "        complx.append('%s:%d:1: constant' % (filename, lineno))",
+    "old": "        complx.append('%s:%d:1: %s' % (filename, lineno, text))",
+    "path": "mccabe.py"
+   }
+  ],
+  "rejected_by": "gate_or_suite"
+ }
+}

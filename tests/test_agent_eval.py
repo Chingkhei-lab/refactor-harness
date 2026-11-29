@@ -86,7 +86,7 @@ def test_a_refused_patch_is_not_a_candidate() -> None:
 
 def test_a_no_patch_give_up_is_not_accepted_by_the_gate() -> None:
     runner = _runner()
-    task = next(item for item in runner.load_tasks() if item.id == "mech-dead-branch")
+    task = next(item for item in runner.load_tasks() if item.id == "mech-rename-local")
 
     record = runner.score(
         task,
@@ -94,7 +94,7 @@ def test_a_no_patch_give_up_is_not_accepted_by_the_gate() -> None:
         refusal_codes=(),
         gate_category="pass",
         suite_status="unavailable",
-        result=SimpleNamespace(outcome="gave_up", reason="no unreachable branch"),
+        result=SimpleNamespace(outcome="gave_up", reason="no safe rename"),
         forced_terminal=False,
     )
 

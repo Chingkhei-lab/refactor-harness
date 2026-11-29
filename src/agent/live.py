@@ -476,7 +476,10 @@ class WorkspaceToolbox:
         """Hidden cases, in a sandbox of their own, after the run has sealed."""
         if self.hidden_verifier is None:
             return GateResult(False, GATE_INFRASTRUCTURE, "no hidden gate configured")
-        result = self.hidden_verifier.run()
+        # Ask for every difference. The model-facing verifier samples five, but
+        # the gate must judge each path against the allowed patterns; treating
+        # an unsampled difference as outside made a six-case migration fail.
+        result = self.hidden_verifier.run(differences=10_000)
         differences = [
             {
                 "path": difference.path,

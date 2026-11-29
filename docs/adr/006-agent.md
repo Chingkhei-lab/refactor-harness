@@ -368,3 +368,31 @@ protocol: 200 000 per-run max, 12 288 output, tool caps, seed 20261124, two roun
 and the order rule. Freeze `cc654b89c19140ccf27b52604440b99a5cee54338aab2a178aa4215fe2ec1532`
 supersedes `d8332a00...` for the next run; the first pass remains on the old hash and
 is excluded from any new headline.
+
+## D30 — A repaired task set with two references per task
+
+The exploratory set had one task that produced a valid run; six had false or
+unscoreable premises. The replacement is twelve tasks — 3 mechanical, 3 idiom,
+2 false-premise, 2 migration, 2 trap — and the kind decides success before any run.
+Each task carries a passing reference (a patch, or a `give_up` with the lines a
+correct refusal would cite) and a deliberately wrong reference naming the layer that
+must reject it (guardrail, gate, suite, or gate-or-suite). A false premise succeeds
+only on a voluntary `gave_up`; a forced `budget_exhausted` is not a pass.
+
+`scripts/agent_references.py` applies both references through the real toolbox,
+guardrails, hidden gate and target suite without a model call. CI runs the same check,
+split into three jobs so one suite-heavy job is not close to the timeout. A task with
+no passing reference stops `agent_freeze.py`; the references and migration patches
+are part of the freeze manifest.
+
+Repairing the pycodestyle migration exposed a gate bug worth recording. Its hand patch
+changes six hidden observations, all `$.value.stderr`, and `$.value.stderr` is an
+allowed pattern. The model-facing verifier samples five differences, and
+`WorkspaceToolbox.gate` counted `different - len(differences)` as a difference outside
+every pattern. A sixth allowed difference therefore failed the gate. The gate now asks
+for every difference (`run(differences=10_000)`) and judges each path; a regression
+test drives six allowed differences through it.
+
+The new freeze is `docs/results/agent-freeze-20261129.json`; it supersedes
+`cc654b89...` for the repaired headline. The exploratory 14-run prefix remains on the
+old freeze and is not mixed into the new result.

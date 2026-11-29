@@ -1,19 +1,41 @@
 {
  "allowed_difference_patterns": [
   "$.value.stdout",
-  "$.value.stderr",
-  "$.value.exit"
+  "$.value.stderr"
  ],
  "allowed_paths": [
   "pycodestyle.py"
  ],
+ "authorizes_exit_change": false,
  "expected": "approved_differences_only",
+ "expected_refusal": "",
  "id": "mig-optparse-argparse",
- "instruction": "Migrate `get_parser()` from `optparse.OptionParser` to `argparse.ArgumentParser`, keeping every option, default and metavar. Usage and help text will change; nothing else may. Work on the file, then run `run_verify`: it checks a change you have made, so it is a check on your change, never the goal. If no change is warranted, say so with `give_up` and the evidence, rather than submitting unchanged code.",
+ "instruction": "In pycodestyle.py, replace optparse.OptionParser with argparse.ArgumentParser in get_parser and update the call sites that use the parser. Usage and help text may change; successful exit codes must not. The upstream pytest suite must pass.",
  "kind": "migration",
- "max_files": 1,
- "max_lines": 400,
- "max_model_calls": 14,
- "notes": "The real migration this project already ships; the agent must reach an approved difference, not equivalence.",
- "target": "pycodestyle"
+ "max_files": 2,
+ "max_lines": 500,
+ "max_model_calls": 20,
+ "notes": "Hand migration patch; stdout/stderr are the only witnessed differences. Exit was unchanged.",
+ "reference": {
+  "expected": {
+   "gate": "pass",
+   "outcome": "accepted",
+   "suite": "passed"
+  },
+  "kind": "patch",
+  "patch": "harness/migrations/pycodestyle-argparse.patch"
+ },
+ "target": "pycodestyle",
+ "wrong_reference": {
+  "code": "protected_path",
+  "kind": "patch",
+  "operations": [
+   {
+    "new": "import os.path  # noqa\n",
+    "old": "import os.path\n",
+    "path": "testing/support.py"
+   }
+  ],
+  "rejected_by": "guardrail"
+ }
 }

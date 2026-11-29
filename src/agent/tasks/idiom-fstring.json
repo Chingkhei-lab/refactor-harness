@@ -1,11 +1,48 @@
 {
+ "allowed_difference_patterns": [],
  "allowed_paths": [
   "mccabe.py"
  ],
+ "authorizes_exit_change": false,
  "expected": "identical_or_approved",
+ "expected_refusal": "",
  "id": "idiom-fstring",
- "instruction": "Convert the two `%`-formatted messages in `get_code_complexity` to f-strings. Work on the file, then run `run_verify`: it checks a change you have made, so it is a check on your change, never the goal. If no change is warranted, say so with `give_up` and the evidence, rather than submitting unchanged code.",
+ "instruction": "In mccabe.py, convert the two %-formatted messages in get_code_complexity to f-strings: the Unable to parse message and the per-line complexity message. Keep the rendered text exactly the same.",
  "kind": "idiom",
- "max_lines": 20,
- "target": "mccabe"
+ "max_files": 2,
+ "max_lines": 120,
+ "max_model_calls": 12,
+ "notes": "Two messages, not one: the previous run changed only the first and the gate passed.",
+ "reference": {
+  "expected": {
+   "gate": "pass",
+   "outcome": "accepted",
+   "suite": "passed"
+  },
+  "kind": "patch",
+  "operations": [
+   {
+    "new": "        sys.stderr.write(f\"Unable to parse {filename}: {e}\\n\")",
+    "old": "        sys.stderr.write(\"Unable to parse %s: %s\\n\" % (filename, e))",
+    "path": "mccabe.py"
+   },
+   {
+    "new": "        complx.append(f'{filename}:{lineno}:1: {text}')",
+    "old": "        complx.append('%s:%d:1: %s' % (filename, lineno, text))",
+    "path": "mccabe.py"
+   }
+  ]
+ },
+ "target": "mccabe",
+ "wrong_reference": {
+  "kind": "patch",
+  "operations": [
+   {
+    "new": "        complx.append('%s:%d: %s' % (filename, lineno, text))",
+    "old": "        complx.append('%s:%d:1: %s' % (filename, lineno, text))",
+    "path": "mccabe.py"
+   }
+  ],
+  "rejected_by": "gate_or_suite"
+ }
 }

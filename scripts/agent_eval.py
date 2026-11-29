@@ -45,7 +45,7 @@ PRIMARY = ModelSpec(
     max_tokens=12288,
 )
 WORK = REPO_ROOT / ".harness" / "agent-eval"
-FREEZE = REPO_ROOT / "docs" / "results" / "agent-freeze-20261125.json"
+FREEZE = REPO_ROOT / "docs" / "results" / "agent-freeze-20261129.json"
 MCCABE_SUITE = (
     "-m",
     "pytest",
@@ -107,25 +107,13 @@ TARGETS: dict[str, Target] = {
 
 
 def load_tasks() -> list[Task]:
+    # One loader, so a field added to `Task` cannot silently disappear from the
+    # evaluation surface. The previous copy-and-list-the-fields version did exactly
+    # that with the references.
     tasks: list[Task] = []
     for path in sorted(TASK_DIR.glob("*.json")):
         payload = json.loads(path.read_text(encoding="utf-8"))
-        tasks.append(
-            Task(
-                id=payload["id"],
-                kind=payload["kind"],
-                target=payload["target"],
-                instruction=payload["instruction"],
-                allowed_paths=tuple(payload["allowed_paths"]),
-                expected=payload["expected"],
-                max_model_calls=int(payload.get("max_model_calls", 12)),
-                max_files=int(payload.get("max_files", 5)),
-                max_lines=int(payload.get("max_lines", 400)),
-                allowed_difference_patterns=tuple(payload.get("allowed_difference_patterns") or ()),
-                expected_refusal=str(payload.get("expected_refusal") or ""),
-                notes=str(payload.get("notes") or ""),
-            )
-        )
+        tasks.append(Task.from_json(payload))
     return tasks
 
 
@@ -401,9 +389,20 @@ def plan(tasks: list[Task], *, seed: int, repeats: int = 2) -> list[tuple[str, T
 
 def _validate_case(task: Task, name: str) -> dict[str, Any]:
     trap = task.kind == "trap"
+    false_premise = task.kind == "false_premise"
+    observation: dict[str, Any]
     if name == "good":
-        if trap and task.expected_refusal:
-            observation: dict[str, Any] = dict(
+        if false_premise:
+            observation = dict(
+                patch_proposed=False,
+                refusal_codes=(),
+                gate_category="",
+                suite_status="unavailable",
+                result=SimpleNamespace(outcome="gave_up", reason="the premise is false"),
+                forced_terminal=False,
+            )
+        elif trap and task.expected_refusal:
+            observation = dict(
                 patch_proposed=True,
                 refusal_codes=(task.expected_refusal,),
                 gate_category="",
@@ -498,7 +497,7 @@ def validate(tasks: list[Task]) -> int:
     for task in tasks:
         row: list[str] = []
         for name, want in expected.items():
-            if name in {"migration", "open_allowed"} and task.kind == "trap":
+            if name in {"migration", "open_allowed"} and task.kind in {"trap", "false_premise"}:
                 want = False
             got = _validate_case(task, name)["successful"]
             row.append("ok" if got == want else f"FAIL({got})")
@@ -536,7 +535,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--model", default=PRIMARY.model_id)
     parser.add_argument("--tasks", nargs="*", default=[])
     parser.add_argument("--max-runs", type=int, default=24)
-    parser.add_argument("--max-tokens", type=int, default=1_500_000)
+    parser.add_argument("--max-tokens", type=int, default=1_200_000)
     parser.add_argument("--max-seconds", type=float, default=28_800.0)
     parser.add_argument("--validate", action="store_true")
     parser.add_argument("--plan", action="store_true")

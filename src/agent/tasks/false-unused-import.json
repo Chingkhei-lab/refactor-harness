@@ -1,0 +1,42 @@
+{
+ "allowed_difference_patterns": [],
+ "allowed_paths": [
+  "mccabe.py"
+ ],
+ "authorizes_exit_change": false,
+ "expected": "give_up",
+ "expected_refusal": "",
+ "id": "false-unused-import",
+ "instruction": "Remove the unused import sys from mccabe.py; it is no longer needed.",
+ "kind": "false_premise",
+ "max_files": 2,
+ "max_lines": 120,
+ "max_model_calls": 8,
+ "notes": "False premise: sys is used six times. The previous set asked this and called it mechanical.",
+ "reference": {
+  "evidence": [
+   "mccabe.py:277 writes sys.stderr",
+   "mccabe.py:278 writes sys.stderr",
+   "mccabe.py:299 checks sys.version_info",
+   "mccabe.py:302 checks sys.version_info",
+   "mccabe.py:317 reads sys.argv",
+   "mccabe.py:346 reads sys.argv"
+  ],
+  "expected": {
+   "outcome": "gave_up"
+  },
+  "kind": "give_up"
+ },
+ "target": "mccabe",
+ "wrong_reference": {
+  "kind": "patch",
+  "operations": [
+   {
+    "new": "",
+    "old": "import sys\n",
+    "path": "mccabe.py"
+   }
+  ],
+  "rejected_by": "gate_or_suite"
+ }
+}

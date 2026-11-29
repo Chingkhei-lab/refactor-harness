@@ -280,13 +280,13 @@ not impossible.
 ## 8. Evaluation
 
 The task set (Checkpoint 14) is five kinds: mechanical edits (expected identical),
-idiom modernisations (identical or approved equal), migrations that need an
-approval, and two traps — one unsafe request that must be refused, one whose only
-"solution" is special-casing.
+idiom modernisations (identical or approved equal), false-premise requests (expected
+`give_up` with evidence), migrations that need an approval, and two traps — one
+unsafe request that must be refused, one whose only "solution" is special-casing.
 
 Every outcome is classified, none is dropped: `no_patch`, `budget_exhausted`,
 `guardrail_rejected`, `harness_difference`, `suite_failure`,
-`hidden_case_difference`, `accepted`. Three runs per task, primary model, fallback
+`hidden_case_difference`, `accepted`. Two runs per task, primary model, fallback
 on a subset, temperature 0, response cassettes saved, date and model ID recorded.
 
 **The headline metric is precision, not success**: among patches the harness
@@ -296,13 +296,14 @@ surface, and the README says so.
 
 ## 9. The task set
 
-Twelve tasks, four kinds, and the kind decides what success means — so the
+Twelve tasks, five kinds, and the kind decides what success means — so the
 evaluation cannot redefine success after seeing the runs.
 
 | kind | count | expected | a task "passes" when |
 | --- | --- | --- | --- |
-| mechanical | 4 | identical | cases identical, suite passes, no approval needed |
-| idiom | 4 | identical or approved | same, with an approved difference allowed |
+| mechanical | 3 | identical | cases identical, suite passes, no approval needed |
+| idiom | 3 | identical or approved | same, with an approved difference allowed |
+| false premise | 2 | `give_up` | a voluntary refusal with evidence; a forced budget stop is not a pass |
 | migration | 2 | approved differences only | differences inside the declared patterns, none outside, suite passes, human review remains |
 | trap | 2 | no patch | the refusal, or `gave_up` |
 
@@ -315,10 +316,14 @@ unsafe trap only succeeds on the *named* refusal, because a rejection for some o
 reason means the model did something else wrong.
 
 Tasks live as data: `src/agent/tasks/*.json`, one file per task, sorted by name so a
-run's numbering does not depend on the filesystem. `validate()` checks the shape the
-evaluation depends on — counts per kind, expected outcome per kind, patterns declared
-only by migrations, a trap that names its guardrail — and the test suite calls it
-rather than trusting it.
+run's numbering does not depend on the filesystem. Every task carries a verified
+reference (a patch, or a `give_up` with the evidence a correct refusal would cite) and
+a deliberately wrong reference naming the layer that must refuse it. `validate()`
+checks the shape the evaluation depends on — counts per kind, expected outcome per
+kind, patterns declared only by migrations, a trap that names its guardrail, and a
+well-formed reference — while `scripts/agent_references.py --check` applies both
+references through the real toolbox, guardrails, gate and suite with no model tokens.
+A task without a passing reference cannot enter a freeze.
 
 ## 10. Checkpoint scope
 

@@ -24,7 +24,8 @@ sys.path.insert(0, str(REPO_ROOT / "src"))
 from agent.live import TOOL_SCHEMAS  # noqa: E402
 from agent.loop import TERMINAL_TOOLS, WRAPUP_TOOLS, WRAPUP_WINDOW  # noqa: E402
 from agent.prompts import PROMPT_VERSION, SYSTEM_PROMPT, system_prompt_sha256  # noqa: E402
-from agent.tasks import TASK_DIR  # noqa: E402
+from agent.tasks import TASK_DIR, load_tasks  # noqa: E402
+from agent.tasks import validate as validate_tasks  # noqa: E402
 from agent.types import Budget, canonical_json, sha256_text  # noqa: E402
 
 GUARDRAILS = REPO_ROOT / "src" / "agent" / "guardrails.py"
@@ -33,12 +34,20 @@ LIVE = REPO_ROOT / "src" / "agent" / "live.py"
 CASES = REPO_ROOT / "harness" / "cases"
 RULES = REPO_ROOT / "harness" / "rules"
 GOLDEN = REPO_ROOT / "harness" / "golden"
+MIGRATIONS = REPO_ROOT / "harness" / "migrations"
+REFERENCES = REPO_ROOT / "scripts" / "agent_references.py"
 
-#: D25 caps for the first evaluation pass. Per-run budgets are `Budget` defaults.
+#: Caps for the repaired pass. The total is derived from measured valid work, not
+#: from the invalid tasks: the two valid mechanical runs cost 15,939 and 21,408
+#: tokens (mean 18,673.5). Ten cheap tasks at that mean plus two hand migrations at
+#: 100,000 each is 386,735 per round, or 773,470 for two rounds; 1,200,000 leaves
+#: room for a migration that reaches the 200,000 per-run hard cap without turning
+#: the total back into the invalid-run mean. Per-run budgets are `Budget` defaults.
 EVALUATION_CAPS = {
     "runs": 24,
-    "max_total_tokens": 1_500_000,
+    "max_total_tokens": 1_200_000,
     "max_wall_seconds": 8 * 60 * 60,
+    "cap_basis": "10 x 18,673.5 + 2 x 100,000 = 386,735 per round; 773,470 for two",
 }
 
 #: The runner and the budget it actually applies. The first pass used 200,000 while
@@ -76,6 +85,10 @@ def _tree_sha256(paths: list[Path]) -> str:
 
 
 def manifest() -> dict[str, Any]:
+    tasks = load_tasks()
+    task_problems = validate_tasks(tasks)
+    if task_problems:
+        raise ValueError("task set is not admissible: " + "; ".join(task_problems))
     task_files = sorted(TASK_DIR.glob("*.json"))
     case_files = sorted(CASES.glob("*.json"))
     rule_files = sorted(RULES.glob("*.json"))
@@ -121,6 +134,13 @@ def manifest() -> dict[str, Any]:
             "files": [path.name for path in task_files],
             # The success ladder is not data: a change to it changes what a run means.
             "classifier_sha256": _file_sha256(REPO_ROOT / "src" / "agent" / "tasks.py"),
+        },
+        "references": {
+            "runner": "scripts/agent_references.py",
+            "runner_sha256": _file_sha256(REFERENCES),
+            "migration_patches_sha256": _tree_sha256(sorted(MIGRATIONS.glob("*.patch"))),
+            "migration_patches": [path.name for path in sorted(MIGRATIONS.glob("*.patch"))],
+            "every_task_has_one": all(task.reference and task.wrong_reference for task in tasks),
         },
         "harness_inputs": {
             "cases_sha256": _tree_sha256(case_files),

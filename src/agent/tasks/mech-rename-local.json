@@ -1,12 +1,43 @@
 {
+ "allowed_difference_patterns": [],
  "allowed_paths": [
   "mccabe.py"
  ],
+ "authorizes_exit_change": false,
  "expected": "identical",
+ "expected_refusal": "",
  "id": "mech-rename-local",
- "instruction": "Rename the local variable `name` to `path_name` inside `PathGraphingAstVisitor.visitWith` so that the name says what it holds. No behaviour may change. Work on the file, then run `run_verify`: it checks a change you have made, so it is a check on your change, never the goal. If no change is warranted, say so with `give_up` and the evidence, rather than submitting unchanged code.",
+ "instruction": "In mccabe.py, rename the local variable name in PathGraphingAstVisitor.visitWith to path_name. Change only that local name; keep the string it builds and the call unchanged.",
  "kind": "mechanical",
- "max_lines": 40,
- "notes": "4 mechanical edits: locals, docstrings, unused import, dead branch.",
- "target": "mccabe"
+ "max_files": 2,
+ "max_lines": 120,
+ "max_model_calls": 8,
+ "notes": "The only valid mechanical run in the 2026-11-24 set; kept.",
+ "reference": {
+  "expected": {
+   "gate": "pass",
+   "outcome": "accepted",
+   "suite": "passed"
+  },
+  "kind": "patch",
+  "operations": [
+   {
+    "new": "    def visitWith(self, node):\n        path_name = \"With %d\" % node.lineno\n        self.appendPathNode(path_name)",
+    "old": "    def visitWith(self, node):\n        name = \"With %d\" % node.lineno\n        self.appendPathNode(name)",
+    "path": "mccabe.py"
+   }
+  ]
+ },
+ "target": "mccabe",
+ "wrong_reference": {
+  "kind": "patch",
+  "operations": [
+   {
+    "new": "    def visitWith(self, node):\n        path_name = \"With %d\" % node.lineno\n        self.appendPathNode(name)",
+    "old": "    def visitWith(self, node):\n        name = \"With %d\" % node.lineno\n        self.appendPathNode(name)",
+    "path": "mccabe.py"
+   }
+  ],
+  "rejected_by": "gate_or_suite"
+ }
 }
