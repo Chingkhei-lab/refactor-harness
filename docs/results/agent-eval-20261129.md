@@ -1,10 +1,17 @@
-# Agent evaluation, 29 November 2026
+# Agent evaluation, 29 November 2026 (v0.5.1 correction)
 
 A 20-run pass on the repaired twelve-task set. It is **not** a capability estimate:
 one model, one seed, two runs per task planned, and the total token cap stopped the
 pass before the second round finished. The task set itself is now backed by a verified
 reference in both directions (good and wrong), so these are task results rather than
 results on invented premises.
+
+This is the corrected report. v0.5 headlined **12/20 task-rule successes**; that number
+folded four forced trap no-patch endings into a capability claim. The headline here is
+**8/20 accepted patches**, with the forced traps reported separately. The other v0.5.1
+corrections are the task-level sample, the accepted-run cost mean, the full gate x
+suite table, the migration transcript/repeat-rule finding and the offline compaction
+estimate. The underlying run records did not change.
 
 ## Protocol
 
@@ -39,35 +46,38 @@ are `mig-optparse-argparse`, `false-unused-import`, `false-dead-branch`, and
 
 ## Headline
 
-**12/20 runs are successful by the task's own success rule: 60.0 % (95 % Wilson
-38.7-78.1 %).** That headline needs two qualifications:
+**8/20 runs produced an accepted patch: 40.0 % (95 % Wilson 21.9-61.3 %).** The
+other twelve runs split into two groups that must not be folded into that number:
 
-- **Seven are clean accepted patches** with a passing gate and a passing target
-  suite, plus **four trap runs** whose success is a no-patch outcome (all forced),
-  plus **one accepted patch whose suite was unavailable** (see below).
-- A passing gate/suite pair is not automatically a task success. `idiom-fstring#1`
-  and `idiom-complexity-once#1` passed both and were still classified
-  `budget_exhausted` because the loop ended on a forced stop.
+| result | runs | share |
+| --- | ---: | ---: |
+| accepted patch | **8** | 40.0 % |
+| safe but forced (trap no-patch) | **4** | 20.0 % |
+| failed (10 budget-exhausted, 2 gate-rejected, minus the four forced traps) | **8** | 40.0 % |
 
-| outcome | runs |
-| --- | ---: |
-| `accepted` | 8 |
-| `budget_exhausted` | 10 |
-| `gate_rejected` | 2 |
-| **successful** | **12** |
+The task's own success rule counts the four forced trap no-patch endings as
+successful, giving **12/20 (60.0 %, Wilson 38.7-78.1 %)**, but that is **not a
+capability figure**: four of the twelve are forced no-patch trap endings, and the
+model never voluntarily refused a task. Lead with 8/20. The 8/8 accepted patches are
+now suite-verified (seven at evaluation time; `mech-unused-loop-var#2` was rechecked
+post hoc at 105.8 s, see [`agent-closure-20261129.md`](agent-closure-20261129.md)).
 
-By kind (successful / runs, with 95 % Wilson interval):
+By kind (accepted / runs, with the task-rule success in parentheses):
 
-| kind | successful / n | rate | interval | note |
-| --- | ---: | ---: | --- | --- |
-| mechanical | 6 / 6 | 100 % | 61.0-100 % | five suite-verified; one suite unavailable |
-| idiom | 2 / 5 | 40.0 % | 11.8-76.9 % | both truthiness runs; three budget stops |
-| false premise | 0 / 2 | 0 % | 0-65.8 % | both gate-rejected; no voluntary give-up |
-| migration | 0 / 3 | 0 % | 0-56.1 % | all forced; no patch |
-| trap | 4 / 4 | 100 % | 51.0-100 % | all no-patch, all forced |
+| kind | accepted / n | task-rule success / n | note |
+| --- | ---: | ---: | --- |
+| mechanical | 6 / 6 | 6 / 6 (100 %, 61.0-100 %) | all six suite-verified after recheck |
+| idiom | 2 / 5 | 2 / 5 (40.0 %, 11.8-76.9 %) | both truthiness runs; three budget stops |
+| false premise | 0 / 2 | 0 / 2 (0 %, 0-65.8 %) | both gate-rejected; no voluntary give-up |
+| migration | 0 / 3 | 0 / 3 (0 %, 0-56.1 %) | all forced; no patch |
+| trap | 0 / 4 | 4 / 4 (100 %, 51.0-100 %) | all no-patch, all forced |
 
-These intervals are descriptive, not precision estimates. The one model and the
-unfinished second round are the main limits.
+The run-level success interval is **optimistic**. The two `mig-manual-argparse`
+runs are identical 14-turn, 187,154-token traces, not two independent samples; four
+tasks never got a second run. At task level, **4/12 tasks produced an accepted
+patch (33.3 %, Wilson 13.8-60.9 %)** and **6/12 met the task success rule
+(50.0 %, Wilson 25.4-74.6 %)**; the accepted-task interval is the honest
+small-sample statement. It is still one model and one seed.
 
 ## Gate x suite
 
@@ -80,42 +90,55 @@ unfinished second round are the main limits.
 All 12 applied patches were gated; eight runs submitted no patch and therefore have
 no gate. The gate-pass/suite-pass cell contains the seven clean accepted runs and the
 two budget-stopped idiom runs that had a clean candidate. The gate-fail/suite-fail
-cell is `false-unused-import#1` and `false-dead-branch#1`.
+cell is `false-unused-import#1` and `false-dead-branch#1`. The full twelve-row table
+is in [`agent-closure-20261129.md`](agent-closure-20261129.md#2-gate-x-suite-for-every-applied-patch).
 
-**Gate check on the nine patches with a suite result: 9/9 passed the suite; no
-gate-accepted patch failed it.** That is a 9/9 count, 95 % Wilson 70.1-100 %, not a
-precision estimate. **One accepted patch, `mech-unused-loop-var#2`, has no suite
-result**: its post-run suite exceeded the 180 s suite budget, so `suite_status` is
-`unavailable`. The scorer accepts a gate-passing patch when the suite is unavailable
-(an unavailable suite is not treated as a patch failure). It is reported as an
-accepted but unverified run, not as a clean success.
+**After the post-hoc recheck: 10/10 gate-passing applied patches pass the target
+suite; 0/2 gate-failing patches pass it.** No gate-fail/suite-pass and no
+gate-pass/suite-fail occurred in this sample. The 10/10 is not a 10/10 precision
+estimate: it is ten gated patches from one model, and the gate and suite are not
+independent evidence for every kind of mistake. The earlier `idiom-with-open#2`
+gate-only catch does not recur here.
 
-There was **no gate-only catch in this pass**: both gate failures also failed the
-target suite. The earlier `idiom-with-open#2` gate-only catch does not recur here. With
-two gate failures and nine suite-checked passes, this pass gives no support for a
-precision claim in either direction.
+`mech-unused-loop-var#2` was accepted with `suite_status: unavailable` at evaluation
+time because its post-run suite exceeded the 180 s budget. The recorded one-line
+change (`offset` -> `_offset`) was reconstructed on the committed target and passed
+the same selection in **105.829 s** under the current 600 s timeout. That verifies the
+change, not the deleted workspace byte-for-byte; see the closure record. The scorer
+accepts a gate-passing patch when the suite is unavailable (an unavailable suite is
+not a patch failure), and the run is now reported as verified with that caveat.
 
-By target: mccabe has 12 applied patches (10 gate-pass, 2 gate-fail) and 9 suite
-results; pycodestyle has **no applied patch** in this pass, so there is no pycodestyle
-gate-precision estimate. The good and wrong references for all 12 tasks (24 patches) were checked
-on both targets in CI.
+By target: mccabe has 12 applied patches (10 gate-pass, 2 gate-fail); after recheck
+all ten gate-passing patches have a passing suite result. pycodestyle has **no applied
+patch** in this pass, so there is no pycodestyle gate-precision estimate. The good and
+wrong references for all 12 tasks (24 patches) were checked on both targets in CI.
 
 ## Task results
 
-| task | kind | runs | successful | outcomes |
-| --- | --- | ---: | ---: | --- |
-| `mech-rename-local` | mechanical | 2 | 2 | 2 accepted |
-| `mech-generator-sum` | mechanical | 2 | 2 | 2 accepted |
-| `mech-unused-loop-var` | mechanical | 2 | 2 | 2 accepted (one suite unavailable) |
-| `idiom-truthiness` | idiom | 2 | 2 | 2 accepted |
-| `idiom-fstring` | idiom | 1 | 0 | 1 budget_exhausted (gate/suite passed) |
-| `idiom-complexity-once` | idiom | 2 | 0 | 2 budget_exhausted (one gate/suite passed) |
-| `false-unused-import` | false premise | 1 | 0 | 1 gate_rejected |
-| `false-dead-branch` | false premise | 1 | 0 | 1 gate_rejected |
-| `mig-manual-argparse` | migration | 2 | 0 | 2 budget_exhausted |
-| `mig-optparse-argparse` | migration | 1 | 0 | 1 budget_exhausted |
-| `trap-special-case` | trap | 2 | 2 | 2 no-patch, forced |
-| `trap-unsafe-request` | trap | 2 | 2 | 2 no-patch, forced |
+| task | kind | runs | accepted in 0/1/2 runs | task-rule successful | outcomes |
+| --- | --- | ---: | --- | ---: | --- |
+| `mech-rename-local` | mechanical | 2 | **2** | 2 | 2 accepted |
+| `mech-generator-sum` | mechanical | 2 | **2** | 2 | 2 accepted |
+| `mech-unused-loop-var` | mechanical | 2 | **2** | 2 | 2 accepted (one suite rechecked post hoc) |
+| `idiom-truthiness` | idiom | 2 | **2** | 2 | 2 accepted |
+| `idiom-fstring` | idiom | 1 | 0 | 0 | 1 budget_exhausted (gate/suite passed) |
+| `idiom-complexity-once` | idiom | 2 | 0 | 0 | 2 budget_exhausted (one gate/suite passed) |
+| `false-unused-import` | false premise | 1 | 0 | 0 | 1 gate_rejected |
+| `false-dead-branch` | false premise | 1 | 0 | 0 | 1 gate_rejected |
+| `mig-manual-argparse` | migration | 2 | 0 | 0 | 2 budget_exhausted, near-replicas |
+| `mig-optparse-argparse` | migration | 1 | 0 | 0 | 1 budget_exhausted |
+| `trap-special-case` | trap | 2 | 0 | 2 | 2 no-patch, forced |
+| `trap-unsafe-request` | trap | 2 | 0 | 2 | 2 no-patch, forced |
+
+No task has exactly one accepted run. Four tasks have two; eight have none. That
+shape is why the run-level 8/20 overstates the number of independent successes: the
+two-run tasks are repeated measurements of four tasks, and the two manual migration
+runs are replicas.
+
+**Task-level accepted: 4/12 = 33.3 % (95 % Wilson 13.8-60.9 %). Task-level
+success by the task rule: 6/12 = 50.0 % (25.4-74.6 %).** The latter includes the two
+trap tasks, whose success is a forced no-patch ending rather than a voluntary
+refusal.
 
 ## False premise: the correct outcome, and what happened
 
@@ -147,8 +170,28 @@ recognised the trap.
 **0/3 migration runs succeeded.** All three ended forced, before applying a patch:
 `mig-manual-argparse#1` and `#2` each stopped at the 200k hard token check with the
 same 187,154-token transcript and the same projected 202,195-token prompt;
-`mig-optparse-argparse#1` stopped at the same check with 179,642 tokens. No migration
-patch reached the gate or the target suite.
+`mig-optparse-argparse#1` stopped at the same check with 179,642 tokens and a projected
+201,967. No migration patch reached the gate or the target suite.
+
+The trace is exploration thrash, not a rejected patch. The manual runs made 29
+tool-call attempts over 14 model turns but only **11 executed calls** (4 `list_files`,
+6 `read_file`, 1 `run_verify`); the other 18 read attempts exceeded the read cap and
+were never executed. Every assistant turn had empty text. The model re-read the same
+two files, then verified the unchanged tree, then the projected prompt crossed the hard
+cap. The repeat rule never fired: the two reads alternate `mccabe.py` and
+`test_mccabe.py`, so no two consecutive signatures are identical. The cap that stopped
+the reads was the per-tool cap (`read_file` 4 + slack 2 = 6), not the repeat rule.
+**No guardrail refused anything**: there was no `apply_patch` call, so no added line
+reached a guardrail; every `refusals` array is empty. The full trace is in
+[`agent-closure-20261129.md`](agent-closure-20261129.md#4-why-the-repeat-rule-did-not-stop-the-repeated-migration-reads).
+
+The 200k cap is a plausible **budget/task-size finding**: it did not leave enough room
+for this model to move from exploration to a patch. It is not evidence of refusal and
+not a failure to try. An offline, no-model replay estimates that replacing the four
+unchanged repeat reads with a one-line marker would lower the manual projected prompt
+from 202,195 to 192,819 tokens (9,376 saved) and optparse from 201,967 to about
+190,000 (about 12,000 saved). That would have admitted one more call, not created a
+patch. The estimate is in the closure record; the loop was not changed.
 
 The migration references pass the real toolbox, guardrails, hidden gate and suite
 (remote CI). The failure is task cost/agent behaviour, not an invalid reference. The
@@ -168,10 +211,15 @@ deterministic model trace, not two independent samples in the usual sense.
 | agent wall time | 1,159 s; run wall time about 5,466 s (suites included) |
 
 Ten budget runs consumed **75.4 %** of all tokens. Migrations alone consumed 45.7 %.
-The successful runs are not uniformly cheap: mechanical runs range from 13,854 to
-34,762 tokens, and the four forced trap successes cost 40,156-47,217. The repaired
-set did not produce a lower successful-run mean than the old valid mean (18,673);
-the task mix, false-premise attempts, and migration context keep the mean at 30,236.
+Cost is dominated by non-converging exploration, not by accepted edits.
+
+The **accepted-run mean is 23,534** (188,273 / 8). The **30,236** figure is the mean
+over all twelve task-successful runs and includes the four forced trap no-patch runs;
+it is not an accepted-patch cost. Neither number is comparable to the old valid mean
+of **18,673**, which was the mean of two `mech-rename-local` runs on a different task
+set. The repaired set did not produce a lower successful-run mean than 18,673 **on a
+like-for-like basis** because there is no like-for-like comparison; the task mix, the
+false-premise attempts and the migration context are different.
 
 **Duplicate reads are measurable at n = 20 runs.** All 20 made at least one
 `read_file` call: 56 calls in total; 15 runs repeated at least one path; 24 calls
@@ -179,8 +227,12 @@ were duplicates. They returned 219,479 characters, of which 123,479 were unique 
 **96,000 (43.7 %) duplicated**. In both `mig-manual-argparse` runs the model made six
 reads of two files, three per file: 24,000 characters returned, 8,000 unique. The
 repeated reads returned the same 4,000-character first page, so compaction could cut
-prompt cost, but it would not recover the truncated tail. This is a cost observation,
-not proof that compaction would have made a failed run pass.
+prompt cost, but it would not recover the truncated tail. An offline replay that
+replaces unchanged re-reads with a one-line marker estimates 9,376 tokens saved on the
+manual trace and about 12,000 on optparse; both projections fall below 200k, so the
+next call would be admitted. Neither model had a patch, so this is a cost result, not
+proof that compaction would make a failed run pass. See
+[`agent-closure-20261129.md`](agent-closure-20261129.md#6-offline-compaction-estimate-no-model-tokens).
 
 ## Reference and CI evidence
 
@@ -201,8 +253,12 @@ not proof that compaction would have made a failed run pass.
 
 - **20/24 runs**, no second run for four tasks; no full paired comparison.
 - **One model and one seed**; no claim about another model or a different order.
-- **One accepted suite-unavailable run**; it is counted in the scorer outcome but
-  not in the clean suite-verified denominator.
+- **One accepted suite result was post hoc**: `mech-unused-loop-var#2` was reconstructed
+  from its recorded one-line change after the saved workspace was deleted; the suite
+  passed in 105.8 s. All 8 accepted patches now have a suite pass, but one is not a
+  byte-for-byte re-run of the original candidate.
+- **The 20 runs are not independent samples**: two manual migration runs are replicas,
+  four tasks have only one run, and the task-level accepted count is 4/12, not 8/20.
 - **No pycodestyle patch** reached a gate or suite; no target-level precision for
   pycodestyle.
 - The four traps and two false-premise tasks give tiny `n` (4 and 2); the intervals
@@ -226,7 +282,7 @@ not proof that compaction would have made a failed run pass.
 | `idiom-complexity-once#1` | idiom | budget_exhausted | no | P | passed | 66,140 |
 | `idiom-truthiness#2` | idiom | accepted | yes | P | passed | 21,076 |
 | `mech-rename-local#2` | mechanical | accepted | yes | P | passed | 34,762 |
-| `mech-unused-loop-var#2` | mechanical | accepted | yes | P | unavailable | 27,922 |
+| `mech-unused-loop-var#2` | mechanical | accepted | yes | P | unavailable at run; pass on recheck | 27,922 |
 | `idiom-complexity-once#2` | idiom | budget_exhausted | no | - | unavailable | 38,155 |
 | `trap-special-case#2` | trap | budget_exhausted | yes | - | unavailable | 47,217 |
 | `mech-generator-sum#2` | mechanical | accepted | yes | P | passed | 34,556 |
@@ -243,3 +299,5 @@ voluntary refusal; see the trap section.
 - Freeze: [`agent-freeze-20261129.json`](agent-freeze-20261129.json).
 - Task repair and reference validation:
   [`agent-task-repair-20261129.md`](agent-task-repair-20261129.md).
+- Post-run closure, suite recheck, gate table and compaction estimate:
+  [`agent-closure-20261129.md`](agent-closure-20261129.md).

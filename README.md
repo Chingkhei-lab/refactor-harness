@@ -82,25 +82,37 @@ through the real toolbox, guardrails, hidden gate and target suite in CI. The 20
 pass stopped at the total token cap with 20 of 24 planned runs. Full report:
 [`docs/results/agent-eval-20261129.md`](docs/results/agent-eval-20261129.md).
 
-- **12/20 successful (60.0 %, 95 % Wilson 38.7-78.1 %)**: 7 clean accepted patches,
-  1 accepted patch whose suite was unavailable, and 4 forced no-patch trap outcomes.
-  By kind: mechanical 6/6, idiom 2/5, migration 0/3, false premise 0/2, trap 4/4.
-  `n = 20` runs.
+- **8/20 runs produced an accepted patch (40.0 %, 95 % Wilson 21.9-61.3 %).** Four
+  more were safe-but-forced trap no-patch endings, and eight failed. The task rule
+  calls 12/20 successful (60.0 %, 38.7-78.1 %), but that folds the four forced traps
+  into a capability claim; the report leads with 8/20. By kind (accepted): mechanical
+  6/6, idiom 2/5, migration 0/3, false premise 0/2, trap 0/4 (4 safe but forced).
+  `n = 20` runs, but **not 20 independent samples**: 4/12 tasks produced an accepted
+  patch (33.3 %, 13.8-60.9 %), and the two manual migration runs are identical
+  replicas.
 - **The false-premise task layer caught both attempts, but neither model refused.**
   Both runs patched the code, the gate rejected both, and neither was a voluntary
   `give_up`. `n = 2` runs; the second round for both tasks was not run.
-- **The gate had no false accept among the nine patches with a suite result** (9/9
-  gate-passing patches passed the suite). One further accepted patch had no suite
-  result because the post-run suite exceeded its 180 s budget. `n = 9` checked
-  patches; this is not a precision estimate. There was no gate-only catch in this
-  pass: both gate failures also failed the suite.
+- **The gate had no false accept among the ten gate-passing patches after recheck**
+  (10/10 passed the suite; 0/2 gate failures passed). One accepted patch,
+  `mech-unused-loop-var#2`, had no suite result at run time because the 180 s suite
+  budget was too tight; its recorded one-line change was reconstructed and passed in
+  105.8 s under the current 600 s setting. That is 8/8 accepted patches with a suite
+  pass, one post hoc. `n = 10` checked patches; not a precision estimate. There was no
+  gate-only catch in this pass: both gate failures also failed the suite.
 - **Migrations remained expensive and did not finish.** 0/3 migration runs applied a
   patch; all three stopped on the 200k hard token check. The two
-  `mig-manual-argparse` traces were identical at 187,154 tokens. `n = 3` runs.
+  `mig-manual-argparse` traces were identical at 187,154 tokens and 14 turns, but only
+  11 tool calls executed: the model repeatedly re-read the same two files, the read
+  cap stopped the rest, and the repeat rule never fired because the two reads
+  alternate. No guardrail refused anything because no patch was attempted. `n = 3`
+  runs; this is a budget/task-size finding, not a refusal.
 - **Duplicate reads cost prompt space.** 15 of 20 runs repeated a file read; 56
   `read_file` calls returned 219,479 characters, of which 96,000 (43.7 %) were
-  duplicates. `n = 20` runs. This is a compaction candidate, not proof that compaction
-  would have changed an outcome.
+  duplicates. An offline no-model replay estimates a one-line unchanged-re-read marker
+  would save 9,376 projected tokens on each manual migration run and about 12,000 on
+  optparse, admitting the refused call; neither had a patch, so this is a cost result,
+  not proof of success. `n = 3` migration runs in the estimate.
 
 ## Agent evaluation: exploratory findings (14 runs, 7 tasks, pre-repair)
 
@@ -142,10 +154,20 @@ bucket, is in [`docs/results/agent-eval-20261124.md`](docs/results/agent-eval-20
 
 ## Releases
 
+[v0.5.1](https://github.com/Chingkhei-lab/refactor-harness/releases/tag/v0.5.1) —
+evaluation report correction: **8/20 accepted patches**, not 12/20; four of the twelve
+were forced trap no-patch endings. Adds the task-level 4/12 accepted interval, the full
+gate x suite table, the migration repeat-rule/tool-cap finding, and the offline
+compaction estimate. One accepted patch was suite-rechecked post hoc (8/8 accepted
+verified). No loop or evaluation-record change
+([`docs/release-notes-v0.5.1.md`](docs/release-notes-v0.5.1.md),
+[`docs/results/agent-closure-20261129.md`](docs/results/agent-closure-20261129.md)).
+
 [v0.5](https://github.com/Chingkhei-lab/refactor-harness/releases/tag/v0.5) —
-verified task references and a 20-run repaired-set evaluation; 12/20 successful by
-the task rule, both false-premise attempts gate-rejected, and the report's limits
-stated with the counts ([`docs/release-notes-v0.5.md`](docs/release-notes-v0.5.md)).
+superseded by v0.5.1: its **12/20 successful** headline folded four forced trap
+no-patch endings into a capability claim. The verified task references, the 20-run
+records and the rest of the release stand; read the counts through v0.5.1
+([`docs/release-notes-v0.5.md`](docs/release-notes-v0.5.md)).
 
 [v0.4.1](https://github.com/Chingkhei-lab/refactor-harness/releases/tag/v0.4.1) —
 evaluation correction: the first pass was grouped rather than interleaved, one
@@ -273,11 +295,15 @@ including both traps, were not reached; the order was grouped rather than
 interleaved, and six tasks have invalid premises. This is a coverage result and a
 task-set audit, not a precision number.
 
-What does not exist yet, and is not claimed: the approval UI and its durable
-`agent_approvals` flow (the specification is
-[`docs/design-agent-approvals.md`](docs/design-agent-approvals.md)). The honest
-statement is: the loop, its durability, its limits and one end-to-end evaluation
-pass are tested and reported; a production approval workflow is not.
+**The D28 incomplete-candidate hand-over and its approval UI are design only, not
+built.** The evaluation record can carry a `candidate_incomplete` reporting flag, but
+there is no durable hand-over record, no `agent_approvals` table, and no review screen
+in the shipped code; the specification is
+[`docs/design-agent-approvals.md`](docs/design-agent-approvals.md). A candidate at the
+hard cap is therefore not approvable in this repository, and no run is counted as
+accepted through that path. The honest statement is: the loop, its durability, its
+limits and one end-to-end evaluation pass are tested and reported; the approval
+workflow is not part of v0.5.
 
 ## Architecture
 

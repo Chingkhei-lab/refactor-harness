@@ -1,5 +1,42 @@
 # Changelog
 
+## v0.5.1 (2026-11-30)
+
+**Corrects the v0.5 evaluation report; no harness behaviour changed.** v0.5 led with
+12/20 successful by the task rule. Four of those twelve were forced no-patch trap
+endings, so the headline is **8/20 accepted patches (40.0 %, Wilson 21.9-61.3 %)**,
+with 4/20 safe-but-forced and 8/20 failed. The task-level accepted count is 4/12
+(33.3 %, 13.8-60.9 %), which is the honest sample because the two manual migration
+runs are replicas and four tasks have one run.
+
+### Corrected
+
+- The accepted-patch mean is 23,534 (188,273 / 8). The 30,236 figure mixes the four
+  forced trap runs; neither is comparable to the old 18,673 mean from a different task
+  set. The report now says that instead of implying a like-for-like regression.
+- Every applied patch now has a row in a full gate x suite table. At evaluation time
+  it was 9 pass/pass, 1 pass/unavailable, 2 fail/fail; after recheck it is 10 pass/pass
+  and 2 fail/fail. The nine pass/pass cell was never nine accepted runs: two were
+  budget-stopped idiom runs.
+- `mech-unused-loop-var#2` was rechecked post hoc: the recorded `offset` -> `_offset`
+  change passes in 105.829 s under the current 600 s suite timeout. All 8 accepted
+  patches are suite-verified, one reconstructed after the saved workspace was deleted.
+- Migration runs: the repeat rule never fired because reads alternate between two
+  files; the per-tool read cap (4 + slack 2 = 6) stopped further reads. No guardrail
+  refusal occurred because no `apply_patch` was attempted.
+- Offline compaction replay (no model tokens, no loop change) estimates 9,376 tokens
+  saved on each manual migration run and about 12,000 on optparse: both projections
+  fall below 200k, admitting one more call. Neither run had a patch, so this is a cost
+  result, not a success.
+
+### Known limits
+
+- 20/24 runs; four tasks have no second run. One model, one seed.
+- The D28 incomplete-candidate hand-over and approval UI remain design only; no
+  `agent_approvals` flow ships in v0.5.1.
+- The post-hoc suite check verifies the recorded change, not the deleted candidate
+  workspace byte-for-byte.
+
 ## v0.5 (2026-11-29)
 
 **The agent task set is repaired and validated without model tokens.** All 12 tasks

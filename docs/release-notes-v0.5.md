@@ -1,5 +1,9 @@
 # v0.5 - verified agent task set and first repaired-set evaluation
 
+> **Superseded by [v0.5.1](release-notes-v0.5.1.md).** The task references and
+> run records stand, but the 12/20 successful headline folded four forced trap
+> no-patch endings into a capability claim. Read the counts through v0.5.1.
+
 Released 29 November 2026. This release is about making the agent evaluation
 **valid before making it larger**. It changes no model, prompt, or tool protocol
 during the reported run.
