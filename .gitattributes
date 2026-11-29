@@ -1,2 +1,5 @@
 # Unified diffs carry a space as the context marker on blank lines.
 *.patch -whitespace
+
+# Pinned targets are byte inputs to the golden manifests; no eol conversion.
+harness/targets/** -text
