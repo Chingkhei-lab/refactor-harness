@@ -1,6 +1,6 @@
 {
  "freeze_sha256": "9750d74b63fea370eb2f5fe7a312975590db8d36f2665367fd541506b2020466",
- "git_commit": "ec8b6e95d8c424524f9469201cdd36a9c4b5eb78",
+ "git_commit": "d9391e039f00c89e7706b78472db9ab42fa62995",
  "manifest": {
   "budgets": {
    "evaluation_caps": {
