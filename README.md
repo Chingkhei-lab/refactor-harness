@@ -76,6 +76,13 @@ idempotency keys and 0 duplicate effects appeared.
 
 ## Releases
 
+[v0.4.1](https://github.com/Chingkhei-lab/refactor-harness/releases/tag/v0.4.1) —
+evaluation correction: the first pass was grouped rather than interleaved, one
+"accepted" run applied no patch, one accepted task had a false premise, and the
+200k override was not in the freeze. Corrected: 3 accepted, 2 on valid tasks. No
+harness behaviour change; the approval UI is still not shipped
+([`docs/release-notes-v0.4.1.md`](docs/release-notes-v0.4.1.md)).
+
 [v0.4](https://github.com/Chingkhei-lab/refactor-harness/releases/tag/v0.4) —
 the added-lines guardrail fix, the hard token cap, `finished_open_difference` and
 the first evaluation pass (14 of 24 runs). The corrected count is 3 accepted, of
