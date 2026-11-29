@@ -36,7 +36,7 @@ target-version = "py312"
 # `tests/fixtures/model_bakeoff` is a standalone project used as the bake-off's
 # repository: its own layout, its own tests, its own style. Linting it as part of
 # this project would edit the thing under measurement.
-exclude = ["tests/fixtures/model_bakeoff"]
+exclude = ["tests/fixtures/model_bakeoff", "harness/targets"]
 line-length = 100
 src = ["src", "tests"]
 
@@ -48,6 +48,7 @@ python_version = "3.12"
 strict = true
 packages = ["agent", "engine", "harness"]
 mypy_path = "src"
+exclude = ["^harness/targets/"]
 
 # pywintypes (pywin32) is imported by NAME only, inside a guarded import:
 # present on Windows hosts (via the docker SDK), absent elsewhere.

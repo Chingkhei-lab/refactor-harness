@@ -1,8 +1,8 @@
 diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
-index 0c53058..3874c9d 100644
+index 0c53058..4f26f38 100644
 --- a/.github/workflows/ci.yml
 +++ b/.github/workflows/ci.yml
-@@ -81,6 +81,41 @@ jobs:
+@@ -81,6 +81,53 @@ jobs:
            name: junit-ci
            path: junit-ci.xml
  
@@ -32,6 +32,18 @@ index 0c53058..3874c9d 100644
 +        run: |
 +          python -m pip install --upgrade pip
 +          pip install -e ".[dev]"
++      - name: Seed the pinned target trees
++        run: |
++          python - <<'PY'
++          import shutil
++          from pathlib import Path
++          root = Path(".")
++          for name in ("mccabe", "pycodestyle"):
++              destination = root / ".harness" / "oracle" / name
++              if not destination.exists():
++                  destination.parent.mkdir(parents=True, exist_ok=True)
++                  shutil.copytree(root / "harness" / "targets" / name, destination)
++          PY
 +      - name: Validate task references (no model tokens)
 +        run: python scripts/agent_references.py --check --json agent-references-${{ matrix.group }}.json ${{ matrix.tasks }}
 +      - name: Upload reference report
