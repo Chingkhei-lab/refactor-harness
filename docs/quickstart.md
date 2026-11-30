@@ -12,8 +12,9 @@ docker compose up
 
 Open <http://localhost:8080/>. The demo is a static snapshot of
 `docs/results/agent-eval-20261129.jsonl`; the demo container publishes only port
-8080 and serves `demo/` read-only. Stop it with `docker compose down` (add `-v` to
-remove the Postgres volume).
+8080 and serves `demo/` read-only. PostgreSQL is bound to `127.0.0.1:5433`; the
+static demo is the only service intended to be reachable from another machine. Stop
+it with `docker compose down` (add `-v` to remove the Postgres volume).
 
 The demo reports **8/20 accepted patches**, 4 safe-but-forced trap runs and 8 failed
 runs. Four of twelve tasks produced an accepted patch. It is not a live review screen
@@ -34,7 +35,7 @@ python -m alembic -c alembic.ini upgrade head
 python -m pytest -q
 ```
 
-The suite includes 19 approval tests and 3 static-demo tests. The approval tests
+The suite includes 21 approval tests and 3 static-demo tests. The approval tests
 use the test database at `postgresql://app:app@localhost:5433/app_test` unless
 `TEST_DATABASE_URL` is set.
 No approval test calls a model.
@@ -54,8 +55,11 @@ PowerShell: `$env:DATABASE_URL = "postgresql://app:app@localhost:5433/app"`.
 
 Open <http://127.0.0.1:8765/>. A waiting candidate appears only after a runner calls
 `Handover.publish` or `ReviewService.publish`; the evaluation runner does not do that
-automatically. With no candidates the list is empty; that is expected. To inspect the
-screen without a model run, seed one clearly-labelled synthetic candidate:
+automatically. With no candidates the list is empty; that is expected. Approval only
+records a decision and appends to the patch log; it does not touch a checkout. After
+approval, use **Download approved patch (.diff)** and apply the file with `git apply`.
+To inspect the screen without a model run, seed one clearly-labelled synthetic
+candidate:
 
 ```sh
 export DATABASE_URL=postgresql://app:app@localhost:5433/app

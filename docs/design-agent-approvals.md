@@ -42,7 +42,10 @@ can be the single-decision key without duplicating the potentially large patch.
 4. One transaction applies the decision:
    - `approved`: append to the patch log by compare-and-swap with the run id as
      `run_ref`. The CAS makes a retried apply idempotent: the same run id cannot
-     append twice.
+     append twice. This is the **only** destination: approval does not write a
+     workspace file, run `git apply`, or modify a checkout. The approved patch can
+     be downloaded as a unified diff from `/run/<run-uuid>/patch.diff` and applied
+     by a human with `git apply`.
    - `rejected`: record the reason, no patch.
    - `retry`: create a **new run** (new run id); never replay the old one.
 5. Concurrent approve and reject: the unique `run_id` means exactly one insert wins;
@@ -60,6 +63,9 @@ Pages:
   prompt/completion tokens and latency.
 - **Diff**: the patch, rendered as plain text in `<pre>`, with sizes.
 - **Actions**: approve, reject with a reason, retry.
+- **Export**: after approval only, a one-click `Download approved patch (.diff)`
+  returns the exact sealed patch (`text/plain`, attachment) for `git apply` in a
+  human checkout. Rejected, waiting and expired candidates return 404.
 
 ## Safety
 
@@ -81,7 +87,10 @@ Everything displayed — task instruction, transcript, tool output, diff — is 
 - Concurrent approve and reject: exactly one row; the other is a conflict.
 - The reconciler ignores a waiting run.
 - Apply is idempotent on retry (same `run_ref` does not append twice).
-- Expiry at 7 days.
+- Expiry at 7 days; a direct decision on an overdue row expires it instead of
+  approving, even if no page request ran reconcile first.
+- The approved patch exports byte-for-byte as a `.diff`; waiting and rejected
+  candidates cannot export.
 
 ## Ordering
 

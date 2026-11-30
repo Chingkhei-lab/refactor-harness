@@ -347,6 +347,61 @@ def test_review_page_expires_a_stale_waiting_candidate(clean_db: Any) -> None:
     assert count(clean_db.database_url, "agent_approvals") == 0
 
 
+def test_decision_on_an_overdue_candidate_expires_instead_of_approving(clean_db: Any) -> None:
+    service = ReviewService(clean_db.database_url)
+    now = datetime.now(UTC)
+    run_id, artifact = seed(service, created_at=now - timedelta(days=8))
+    with pytest.raises(ExpiredReview):
+        service.decide(
+            run_id,
+            decision="approved",
+            reviewer="reviewer",
+            patch_sha256=artifact.patch_sha256,
+            report_sha256=artifact.report_sha256,
+            gate_sha256=artifact.gate_sha256,
+            now=now,
+        )
+    assert service.decision(run_id) is None
+    expired = service.get(run_id)
+    assert expired is not None and expired.state == "expired"
+    assert count(clean_db.database_url, "agent_approvals") == 0
+
+
+def test_approved_patch_exports_only_after_approval(clean_db: Any) -> None:
+    service = ReviewService(clean_db.database_url)
+    run_id, artifact = seed(service)
+    app = ReviewApp(service)
+
+    status, _, _ = call(app, "GET", f"/run/{run_id}/patch.diff")
+    assert status == "404 Not Found"
+
+    status, headers, body = call(
+        app,
+        "POST",
+        f"/run/{run_id}/decision",
+        form=form_for(app, artifact),
+    )
+    assert status == "200 OK"
+    assert "Download approved patch (.diff)" in body
+
+    status, headers, exported = call(app, "GET", f"/run/{run_id}/patch.diff")
+    assert status == "200 OK"
+    assert headers["Content-Type"].startswith("text/plain")
+    assert headers["Content-Disposition"].startswith("attachment;")
+    assert exported == artifact.patch_text
+
+    rejected_id, rejected = seed(service)
+    status, _, _ = call(
+        app,
+        "POST",
+        f"/run/{rejected_id}/decision",
+        form=form_for(app, rejected, decision="rejected", reason="not safe to apply"),
+    )
+    assert status == "200 OK"
+    status, _, _ = call(app, "GET", f"/run/{rejected_id}/patch.diff")
+    assert status == "404 Not Found"
+
+
 def test_retry_creates_a_new_run_and_does_not_replay_old(clean_db: Any) -> None:
     service = ReviewService(clean_db.database_url)
     old_id, artifact = seed(service)

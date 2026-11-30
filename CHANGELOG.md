@@ -1,5 +1,35 @@
 # Changelog
 
+## v0.6.1 (2026-11-30)
+
+**Approval hand-off is now usable without changing the safety model.** An approved
+candidate can be downloaded as the exact sealed patch in unified-diff form and applied
+by a human with `git apply`. Approval still only records the decision and appends to
+`agent_patch_log`; it never edits a checkout.
+
+### Added
+
+- Approved-only `GET /run/<uuid>/patch.diff`: `text/plain` attachment, byte-for-byte
+  patch, one-click link on the review detail page. Waiting, rejected and expired
+  candidates return 404.
+- Service-level seven-day expiry check in `ReviewService.decide`, so a direct decision
+  on an overdue candidate expires it even if no page request ran `reconcile` first.
+
+### Fixed
+
+- Compose now binds PostgreSQL to `127.0.0.1:5433` instead of every interface; the
+  read-only recorded demo remains the only service meant to be reachable remotely.
+- README labels the video as a **narrated slide walkthrough with synthetic voice**,
+  not a live screen capture, and states the 8/20 result in the first screen.
+
+### Tests
+
+- 21 approval tests (adds export-only-after-approval and service-level overdue
+  decision) and 3 static-demo tests. Approval coverage still includes script/img
+  payloads in diff, transcript, tool output and instruction, strict CSP, double
+  submit, concurrent approve/reject, and reconciler/expiry behaviour. Final full
+  suite: 575 passed, 45 skipped, 0 failed (620 collected).
+
 ## v0.6 (2026-11-30)
 
 **A local, durable approval flow for agent candidates.** This implements

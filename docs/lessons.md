@@ -111,3 +111,18 @@ UI is loopback-only, strict-CSP, CSRF-protected and escapes every untrusted fiel
 The boundary is also honest about what is not wired: the evaluation runner does not
 publish candidates automatically. A human approval is a decision against a run ID,
 never a retroactive model success.
+
+## 10. An approval is not an application
+
+The first approval screen said "approved" but left the patch only in
+`agent_approval_artifacts` and the `agent_patch_log` append. That is a durable
+decision record, not a change in anyone's checkout. A reviewer could reasonably read
+"approved" as "applied", so the UI and docs now say the opposite explicitly and the
+detail page offers the exact sealed patch as a downloadable unified diff for
+`git apply`. The export is still not an application mechanism: it does not check out
+the target, resolve conflicts, run tests, or prove the patch applies to a newer tree.
+
+A second gap was expiry. The page ran `reconcile` on each request, but a caller that
+posted directly to the service could still decide an eight-day-old candidate. The
+seven-day check now lives in `ReviewService.decide`, so the invariant does not depend
+on which entry point the reviewer used.

@@ -1,6 +1,6 @@
 [project]
 name = "refactor-harness"
-version = "0.6.0"
+version = "0.6.1"
 description = "Refactor harness"
 requires-python = ">=3.12"
 dependencies = ["psycopg[binary]>=3.2", "pydantic>=2.7"]

@@ -132,6 +132,8 @@ class ReviewApp:
             self.service.reconcile()
             if method == "GET" and path == "/":
                 return self._respond(start_response, "200 OK", self._page(), "text/html")
+            if method == "GET" and path.startswith("/run/") and path.endswith("/patch.diff"):
+                return self._export_patch(path, start_response)
             if method == "GET" and path.startswith("/run/"):
                 return self._run_fragment(path, environ, start_response)
             if method == "POST" and path.startswith("/run/"):
@@ -203,7 +205,9 @@ class ReviewApp:
 <script src="/static/htmx.min.js" defer></script>
 </head><body><header><h1>Agent review</h1>
 <p>Local candidate hand-over. Untrusted content is escaped; a decision is bound to
-the patch, report and gate hashes shown with it.</p></header>
+the patch, report and gate hashes shown with it. Approval appends the patch to the
+review log; it does not modify a checkout. An approved candidate can be downloaded
+as a unified diff and applied with <code>git apply</code>.</p></header>
 <main><section id="runs"><h2>Runs</h2>{error_html}
 <table><thead><tr><th>task</th><th>target</th><th>model</th><th>outcome</th>
 <th>class</th><th>tokens</th><th>wall s</th><th>wrap-up</th><th>decision</th>
@@ -251,6 +255,35 @@ the patch, report and gate hashes shown with it.</p></header>
         return self._respond(
             start_response, "200 OK", self._page(selected=artifact), "text/html"
         )
+
+    def _export_patch(
+        self, path: str, start_response: StartResponse
+    ) -> Iterable[bytes]:
+        """Download the approved patch exactly as sealed, never transformed.
+
+        The review UI only records the decision; the export is the hand-off that
+        lets a human apply the change in their own checkout. A rejected or still
+        waiting candidate has nothing to export.
+        """
+        suffix = "/patch.diff"
+        run_part = path[len("/run/") : -len(suffix)].strip("/")
+        try:
+            run_id = UUID(run_part)
+        except ValueError:
+            return self._respond(start_response, "404 Not Found", "not found", "text/plain")
+        if self.service.decision(run_id) != "approved":
+            return self._respond(start_response, "404 Not Found", "not found", "text/plain")
+        artifact = self.service.get(run_id)
+        if artifact is None:
+            return self._respond(start_response, "404 Not Found", "not found", "text/plain")
+        raw = artifact.patch_text.encode("utf-8")
+        headers = self._headers("text/plain")
+        headers.append(
+            ("Content-Disposition", f'attachment; filename="approved-{run_id}.diff"')
+        )
+        headers.append(("Content-Length", str(len(raw))))
+        start_response("200 OK", headers)
+        return [raw]
 
     def _decision(
         self, path: str, environ: Environ, start_response: StartResponse
@@ -364,6 +397,12 @@ the patch, report and gate hashes shown with it.</p></header>
             )
         else:
             form = f'<p>Decision: <strong>{h(decision or artifact.state)}</strong></p>'
+        if decision == "approved":
+            form += (
+                f'<p><a href="/run/{h(artifact.run_id)}/patch.diff" download>'
+                "Download approved patch (.diff)</a> — the decision is in the review log; "
+                "this file is the change to apply in your checkout with <code>git apply</code>.</p>"
+            )
         refusals = report.get("refusals")
         refusals_html = _json(refusals) if refusals is not None else "[]"
         harness = report.get("harness_report", report.get("report", ""))

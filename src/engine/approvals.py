@@ -281,6 +281,16 @@ class ReviewService:
         if decision != "approved" and len(reason) < 12:
             raise InvalidDecision("a reason is required for reject and retry")
         rid = UUID(str(run_id))
+        clock = now or datetime.now(UTC)
+        # Enforce expiry in the service, not only in the page. A direct POST or a
+        # caller that never rendered the review page must not approve an overdue
+        # candidate merely because no request happened to run reconcile first.
+        with self._connect() as conn:
+            conn.execute(
+                "UPDATE agent_approval_artifacts SET state = %s, decided_at = %s "
+                "WHERE run_id = %s AND state = %s AND created_at < %s",
+                (EXPIRED, clock, rid, WAITING, clock - timedelta(days=WAITING_DAYS)),
+            )
         with self._connect() as conn, conn.transaction():
             row = conn.execute(
                 _SELECT_ARTIFACT + "WHERE run_id = %s FOR UPDATE",

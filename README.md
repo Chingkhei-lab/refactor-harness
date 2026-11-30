@@ -7,12 +7,20 @@ at-least-once delivery with bounded retries. The harness runs old/new trees unde
 deterministic controls and compares observations; v0.6 adds a local, loopback-only
 approval screen for agent candidates.
 
+This is an evaluation project, not a production refactoring product. Its hard part is
+not producing a diff: every task has a verified good reference, a deliberately wrong
+reference, a hidden gate and a target suite, and the run must survive a measured token
+cap. In the repaired 12-task set, **8/20 runs produced an accepted patch**; 4/20 were
+safe-but-forced trap endings and 8/20 failed. Only **4/12 distinct tasks** produced an
+accepted patch. The report states the limits of those numbers rather than presenting
+them as a capability rate.
+
 - Design: [`docs/design.md`](docs/design.md) · ADRs: [`docs/adr/`](docs/adr/)
-- Release: [v0.6 notes](docs/release-notes-v0.6.md)
+- Release: [v0.6.1 notes](docs/release-notes-v0.6.1.md)
 - Quickstart: [`docker compose up`](docs/quickstart.md)
 - Queue SQL (the review artifacts): [`src/engine/sql/`](src/engine/sql/)
-- CI: ruff + mypy + pytest (Python 3.12, Postgres 16 service container; 618 tests collected)
-- Architecture: [`docs/architecture.md`](docs/architecture.md) · [5-minute screencast](docs/screencast-20261130.mp4)
+- CI: ruff + mypy + pytest (Python 3.12, Postgres 16 service container; 620 tests collected)
+- Architecture: [`docs/architecture.md`](docs/architecture.md) · [5:18 narrated slide walkthrough](docs/screencast-20261130.mp4) (synthetic voice)
 
 ## Quickstart
 
@@ -25,7 +33,10 @@ docker compose up
 Open <http://localhost:8080/> for the recorded 20-run demo. This starts PostgreSQL
 and a read-only static HTTP server. It does **not** start the agent, make a model
 call, apply a patch, or expose a code-running endpoint. Tests and the local
-loopback-only review screen are in [`docs/quickstart.md`](docs/quickstart.md).
+loopback-only review screen are in [`docs/quickstart.md`](docs/quickstart.md). The
+review UI is deliberately **not** a compose service: it binds to loopback and
+rejects a Docker-bridge `REMOTE_ADDR`, so exposing it would need a separate trusted
+proxy design rather than a port mapping.
 
 ## Results
 
@@ -117,7 +128,11 @@ pass stopped at the total token cap with 20 of 24 planned runs. Full report:
   budget was too tight; its recorded one-line change was reconstructed and passed in
   105.8 s under the current 600 s setting. That is 8/8 accepted patches with a suite
   pass, one post hoc. `n = 10` checked patches; not a precision estimate. There was no
-  gate-only catch in this pass: both gate failures also failed the suite.
+  gate-only catch in this pass: both gate failures also failed the suite. Two of the ten
+  gate-passing runs are **D28 incomplete candidates**, not acceptances:
+  `idiom-fstring#1` (81,101 tokens; forced `tool_cap:apply_patch`) and
+  `idiom-complexity-once#1` (66,140 tokens; forced wrap-up). Both passed the gate and
+  suite but were classified `budget_exhausted` because the decision was forced.
 - **Migrations remained expensive and did not finish.** 0/3 migration runs applied a
   patch; all three stopped on the 200k hard token check. The two
   `mig-manual-argparse` traces were identical at 187,154 tokens and 14 turns, but only
@@ -171,6 +186,12 @@ The full accounting, including the 3 accepted / 2 valid result and every token
 bucket, is in [`docs/results/agent-eval-20261124.md`](docs/results/agent-eval-20261124.md).
 
 ## Releases
+
+[v0.6.1](https://github.com/Chingkhei-lab/refactor-harness/releases/tag/v0.6.1) —
+approved-patch export: the review page can download the exact sealed patch as a
+unified diff for `git apply`; approval still never edits a checkout. Also enforces
+seven-day expiry in the service decision path and binds Compose PostgreSQL to
+`127.0.0.1` ([`docs/release-notes-v0.6.1.md`](docs/release-notes-v0.6.1.md)).
 
 [v0.6](https://github.com/Chingkhei-lab/refactor-harness/releases/tag/v0.6) —
 local, durable approval flow and review screen: waiting candidate with no job, one
@@ -340,7 +361,11 @@ DATABASE_URL=postgresql://app:app@localhost:5433/app python scripts/review_serve
 
 Then open `http://127.0.0.1:8765/`. The page has no public endpoint and no
 code-execution endpoint; the process must be restarted after a database migration.
-With no waiting candidate the list is empty. To inspect the screen without a model
+With no waiting candidate the list is empty. **Approval records the decision and
+appends the patch to `agent_patch_log`; it never modifies a checkout.** After
+approval, the detail page offers a one-click download at
+`/run/<run-uuid>/patch.diff`; that file is the sealed patch as a unified diff, ready
+to review and apply in your own clone with `git apply`. To inspect the screen without a model
 run, seed one synthetic, clearly-labelled row:
 
 ```sh
