@@ -1,19 +1,49 @@
 # refactor-harness
 
-A Postgres-backed job engine and a behaviour harness for refactoring changes. The
-engine provides a durable `jobs` table, `SKIP LOCKED` claiming, fencing via
-`(locked_by, attempts)`, long-lived heartbeats, a reaper for expired leases, and
-at-least-once delivery with bounded retries. The harness runs old/new trees under
-deterministic controls and compares observations; v0.6 adds a local, loopback-only
-approval screen for agent candidates.
+A behaviour-diff checker for small Python refactors.
 
-This is an evaluation project, not a production refactoring product. Its hard part is
-not producing a diff: every task has a verified good reference, a deliberately wrong
-reference, a hidden gate and a target suite, and the run must survive a measured token
-cap. In the repaired 12-task set, **8/20 runs produced an accepted patch**; 4/20 were
-safe-but-forced trap endings and 8/20 failed. Only **4/12 distinct tasks** produced an
-accepted patch. The report states the limits of those numbers rather than presenting
-them as a capability rate.
+You give it two versions of a target — the current tree and a proposed change —
+plus a set of cases: function calls, CLI commands, or API snapshots. It runs both
+versions on the same cases, records what each one does, and reports where the
+behaviour differs. The result is evidence, not a proof of equivalence, and not a
+code review.
+
+The supporting parts make that check usable: a Postgres-backed job engine for
+durable runs, a Docker sandbox for untrusted target code, a local review screen for
+candidate patches, and an agent evaluation that asks whether a model can make a
+change under a fixed budget.
+
+In the repaired 12-task evaluation, **8/20 runs produced an accepted patch**;
+4/20 were safe-but-forced trap endings and 8/20 failed. That is 20 runs over
+12 tasks, not 20 independent samples. Only **4/12 distinct tasks** produced an
+accepted patch. The report states those limits instead of treating them as a
+capability rate.
+
+This is an evaluation prototype, not a production refactoring product. It does
+not scan for security issues, judge code quality, choose representative cases
+for you, or apply a patch to your checkout.
+
+## What this is, in one table
+
+| Question | Answer |
+| --- | --- |
+| What does it check? | Whether the old and new trees produce different observed behaviour on the supplied cases. |
+| Is it code review? | No. It does not judge style, design, or correctness beyond those cases. |
+| Is it a security scanner? | No. The sandbox is there to protect the host while running target code, not to find vulnerabilities. |
+| Does it change my repository? | It edits a staged copy. Your checkout is untouched. Approval records a decision and exports a unified diff; you apply it yourself. |
+| Can it run on any repository? | Not through an upload or a generic `--repo` flag. The current runner is wired to `mccabe` and `pycodestyle`; another target needs a task file, cases, goldens, rules, and a suite command. |
+| What is the 8080 page? | A static, precomputed report of one 20-run experiment. It starts no agent, makes no model call, and executes no code. |
+| What is the 8765 page? | A local, loopback-only review screen for a candidate that was explicitly published. Approval does not apply the patch. |
+
+Three words used below:
+
+- **Case**: one input, command, or API call.
+- **Golden**: what the old tree did on that case.
+- **Rule**: a named, justified difference that is allowed.
+
+The checker never says "this refactor is correct." It says *identical*,
+*equivalent*, *equivalent_bounded*, *different*, or *undecidable* on the supplied
+cases. A *different* result can be intentional; a human approves or rejects it.
 
 - Design: [`docs/design.md`](docs/design.md) · ADRs: [`docs/adr/`](docs/adr/)
 - Release: [v0.6.1 notes](docs/release-notes-v0.6.1.md)
@@ -24,6 +54,9 @@ them as a capability rate.
 
 ## Quickstart
 
+Prerequisites: Git and a running Docker daemon (Docker Desktop on Windows or
+macOS). This path only serves the recorded report; it does not evaluate code.
+
 ```sh
 git clone https://github.com/Chingkhei-lab/refactor-harness.git
 cd refactor-harness
@@ -32,11 +65,37 @@ docker compose up
 
 Open <http://localhost:8080/> for the recorded 20-run demo. This starts PostgreSQL
 and a read-only static HTTP server. It does **not** start the agent, make a model
-call, apply a patch, or expose a code-running endpoint. Tests and the local
-loopback-only review screen are in [`docs/quickstart.md`](docs/quickstart.md). The
-review UI is deliberately **not** a compose service: it binds to loopback and
-rejects a Docker-bridge `REMOTE_ADDR`, so exposing it would need a separate trusted
-proxy design rather than a port mapping.
+call, apply a patch, or expose a code-running endpoint. The page is a historical
+snapshot: you are not running the harness, and nothing in the target repository is
+being checked.
+
+If `localhost` does not load on Windows, use <http://127.0.0.1:8080/>. There is
+no hosted public demo yet; the report is served from your clone.
+
+Tests and the local loopback-only review screen are in
+[`docs/quickstart.md`](docs/quickstart.md). The review UI is deliberately **not**
+a compose service: it binds to loopback and rejects a Docker-bridge `REMOTE_ADDR`,
+so exposing it would need a separate trusted proxy design rather than a port
+mapping.
+
+## Using it on another repository
+
+There is no upload box, no "new project" button, and no generic `--repo` flag.
+The runnable target list is hard-wired in `scripts/agent_eval.py` to `mccabe` and
+`pycodestyle`.
+
+To add a target you need:
+
+1. the old tree and the proposed new tree;
+2. cases and the old observations that act as goldens;
+3. rules for differences that are allowed, each with a reason;
+4. a suite command, plus a hidden gate if the check stays invisible to the agent;
+5. a task file naming those paths and the expected outcome.
+
+Until that configuration exists, this is a CLI/library for a prepared target, not a
+self-serve "point it at my repo" product. The checker lives in
+`scripts/verify_change.py`; the data shapes are under `harness/cases/`,
+`harness/rules/`, and `harness/golden/`.
 
 ## Results
 
