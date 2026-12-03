@@ -40,11 +40,12 @@ estimate.
 | 18 | "The earlier `100/100` mutation figure was a mutator bug and is retracted." | The mutator re-printed the module, so traceback cases differed for all 100 mutants. The corrected figure is 62/100. | [checkpoint 12b audit](results/checkpoint12b-audit-20261121.md); [release note v0.3.1](release-notes-v0.3.1.md) | 2026-12-03 | measured |
 | 19 | "The 8080 demo is a static, read-only snapshot; it runs no agent, makes no model call, and executes no code." | It starts PostgreSQL plus a static HTTP server. The page is not the harness and not a live review screen. | [`docker-compose.yml`](../docker-compose.yml); [demo tests](../tests/test_demo.py); [quickstart](quickstart.md) | 2026-12-03 | tested |
 | 20 | "There is no upload box and no generic `--repo` flag; the current runner is wired to `mccabe` and `pycodestyle`." | Another target needs a task file, cases, goldens, rules, and a suite command. This is developer configuration, not a self-serve flow. | [`scripts/agent_eval.py`](../scripts/agent_eval.py); [README](../README.md) | 2026-12-03 | supported with qualifier |
+| 21 | "The static demo is published at `https://chingkhei-lab.github.io/refactor-harness/`." | The public copy is the `gh-pages` branch built from `demo/`; it is read-only and serves only static files. | [public demo](https://chingkhei-lab.github.io/refactor-harness/); [`demo/`](../demo/) | 2026-12-03 | tested |
 
 ## Retracted, cut, or narrowed claims
 
-These are the three mistakes that were caught in review. Keep them visible so the
-same phrasing does not return.
+These are the mistakes that were caught in review. Keep them visible so the same
+phrasing does not return.
 
 | Wrong sentence | Why it is wrong | Correct sentence | Status |
 | --- | --- | --- | --- |

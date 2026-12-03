@@ -45,7 +45,9 @@ The checker never says "this refactor is correct." It says *identical*,
 *equivalent*, *equivalent_bounded*, *different*, or *undecidable* on the supplied
 cases. A *different* result can be intentional; a human approves or rejects it.
 
+- Demo: [public static report](https://chingkhei-lab.github.io/refactor-harness/) · source: [`demo/`](demo/)
 - Design: [`docs/design.md`](docs/design.md) · ADRs: [`docs/adr/`](docs/adr/)
+- Claims: [`docs/claims.md`](docs/claims.md) · every pitch sentence next to its evidence
 - Release: [v0.6.1 notes](docs/release-notes-v0.6.1.md)
 - Quickstart: [`docker compose up`](docs/quickstart.md)
 - Queue SQL (the review artifacts): [`src/engine/sql/`](src/engine/sql/)
@@ -69,8 +71,9 @@ call, apply a patch, or expose a code-running endpoint. The page is a historical
 snapshot: you are not running the harness, and nothing in the target repository is
 being checked.
 
-If `localhost` does not load on Windows, use <http://127.0.0.1:8080/>. There is
-no hosted public demo yet; the report is served from your clone.
+If `localhost` does not load on Windows, use <http://127.0.0.1:8080/>. The same
+page is published at <https://chingkhei-lab.github.io/refactor-harness/>; the
+commands above serve it locally.
 
 Tests and the local loopback-only review screen are in
 [`docs/quickstart.md`](docs/quickstart.md). The review UI is deliberately **not**
